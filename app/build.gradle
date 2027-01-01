@@ -14,6 +14,8 @@ android {
         targetSdk 35
         versionCode run
         versionName "1.0." + run
+        // Tu Poco es de 64 bits: así el reconocedor de voz no suma librerías que no usa
+        ndk { abiFilters 'arm64-v8a' }
     }
 
     // Firma fija: la llave vive cifrada en llaves/ y su clave en el secreto FIRMA_CLAVE de GitHub.
@@ -52,4 +54,9 @@ android {
         abortOnError false
         checkReleaseBuilds false
     }
+}
+
+dependencies {
+    // Reconocedor de voz en el teléfono (Microsoft ONNX Runtime) para sincronizar letras
+    implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.32.0'
 }

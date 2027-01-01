@@ -1065,6 +1065,109 @@
     box.scrollTo({ top: Math.max(0, objetivo), behavior: "smooth" });
   }
 
+  // ----- sincronizar escuchando la canción -----
+  st.voz = (() => { try { return JSON.parse(N.vozEstado ? N.vozEstado() : "{}"); } catch (e) { return {}; } })();
+  const MB = (b) => Math.round((b || 0) / 1048576);
+  const vozListo = () => st.voz.modelo === "listo";
+  const escuchandoEsta = (f) => st.voz.fase === "escuchando" && st.voz.key === f;
+
+  function estadoLetra(t, letra) {
+    const f = firma(t);
+    if (escuchandoEsta(f)) return `Escuchando la canción · ${Math.round((st.voz.avance || 0) * 100)}%`;
+    if (st.voz.fase === "bajando") return `Bajando el reconocedor · ${st.voz.total ? Math.round(st.voz.bajado / st.voz.total * 100) : 0}%`;
+    const m = mem.tiempos[f];
+    if (tiemposDe(f, letra)) return m && m.auto ? "Sincronizada escuchando tu voz" : "Letra sincronizada";
+    return "Letra";
+  }
+
+  /** Con el reconocedor listo, la letra sin tiempos se sincroniza sola la primera vez que la abres. */
+  function vozAuto(t, letra) {
+    const f = firma(t);
+    if (!t.uri || tiemposDe(f, letra) || mem.vozFallo && mem.vozFallo[f] === letra.length) return;
+    if (aplicarPalabras(t, false)) return;
+    if (vozListo() && !st.voz.fase) { try { N.vozEscuchar(f, t.uri); } catch (e) {} }
+  }
+
+  /** Empareja lo que oyó el teléfono con la letra. Devuelve true si quedó sincronizada. */
+  function aplicarPalabras(t, avisarSiFalla) {
+    const f = firma(t), letra = letraDe(t);
+    let pal = null;
+    try { const x = N.vozPalabras ? N.vozPalabras(f) : ""; pal = x ? JSON.parse(x) : null; } catch (e) { pal = null; }
+    if (!pal || !letra) return false;
+    const tiempos = window.Sincro ? window.Sincro.alinear(letra, pal) : null;
+    if (!tiempos || tiempos.length !== lineasDe(letra).length) {
+      mem.vozFallo = mem.vozFallo || {}; mem.vozFallo[f] = letra.length; guardar();
+      if (avisarSiFalla) toast("No encontré esta letra en la canción. Revisa que sea la de este tema.");
+      return false;
+    }
+    mem.tiempos[f] = { n: tiempos.length, t: tiempos, auto: true };
+    if (mem.vozFallo) delete mem.vozFallo[f];
+    guardar();
+    lineaAntes = -1;
+    return true;
+  }
+
+  window.__onVoz = (txt) => {
+    let v = {};
+    try { v = JSON.parse(txt); } catch (e) { return; }
+    const antes = st.voz;
+    st.voz = Object.assign({}, st.voz, v);
+    if (v.tipo === "modelo") { st.voz.modelo = "listo"; toast("Reconocedor de voz listo"); }
+    if (v.tipo === "error") {
+      const m = { "sin internet": "No hay internet. Sigo cuando vuelva la conexión: toca Sincronizar otra vez.", espacio: "No hay espacio suficiente en el teléfono para el reconocedor.", memoria: "El teléfono se quedó sin memoria para escuchar la canción." };
+      toast(m[v.error] || "No pude terminar. Prueba otra vez.");
+    }
+    if (v.tipo === "palabras") {
+      const t = (st.pista || []).find((x) => firma(x) === v.key) || (st.todos || []).find((x) => firma(x) === v.key);
+      if (t && aplicarPalabras(t, true)) toast(`“${t.titulo}” quedó sincronizada`);
+    }
+    const e = $("#lEstado");
+    if (st.abierto && st.verLetra) {
+      const t = temaDe(st.son);
+      if (v.tipo !== "estado" || (antes.fase !== st.voz.fase)) pintarSonando();
+      else if (e && t) e.textContent = estadoLetra(t, letraDe(t));
+    }
+    const aj = $("#ajVoz"); if (aj) aj.innerHTML = textoAjusteVoz();
+  };
+
+  function hojaSincronizar(t) {
+    const listo = vozListo(), bajando = st.voz.fase === "bajando";
+    const f = firma(t), ocupado = st.voz.fase === "escuchando";
+    hoja(`<div class="asa"></div><h3>Sincronizar la letra</h3>
+      <div class="opcion-sync"><b>Que la app escuche tu voz</b><p>${listo
+        ? "Project Sound escucha la canción en el teléfono y pone cada línea en el segundo en que la cantas. Tarda uno o dos minutos y puedes seguir usando el teléfono."
+        : bajando ? `Estoy bajando el reconocedor: ${MB(st.voz.bajado)} de ${MB(st.voz.total)} MB. Cuando termine, la letra se sincroniza sola.`
+        : "Necesito bajar una sola vez el reconocedor de voz, unos 640 MB. Conviene hacerlo con WiFi. Después funciona sin internet y tus canciones no salen del teléfono."}</p>
+      ${listo ? `<button class="btn oro ancho" id="sVoz"${ocupado ? " disabled" : ""}>${escuchandoEsta(f) ? "Escuchando…" : "Escuchar la canción"}</button>`
+        : bajando ? `<button class="btn linea ancho" id="sParar">Pausar la descarga</button>` : `<button class="btn oro ancho" id="sBajar">Bajar el reconocedor</button>`}</div>
+      <div class="opcion-sync"><b>Marcar tocando</b><p>Tú tocas la letra cada vez que empieza una línea.</p><button class="btn linea ancho" id="sTocar">Marcar a mano</button></div>`);
+    const v = $("#sVoz"); if (v) v.onclick = () => {
+      delete mem.tiempos[f]; if (mem.vozFallo) delete mem.vozFallo[f]; guardar();
+      N.vozEscuchar(f, t.uri); st.voz.fase = "escuchando"; st.voz.key = f; st.voz.avance = 0;
+      cerrarHoja(); st.verLetra = true; pintarSonando(); toast("Escuchando la canción. Te aviso cuando esté.");
+    };
+    const b = $("#sBajar"); if (b) b.onclick = () => { N.vozBajar(); st.voz.fase = "bajando"; cerrarHoja(); toast("Bajando el reconocedor. Lo ves en las notificaciones."); pintarSonando(); };
+    const pa = $("#sParar"); if (pa) pa.onclick = () => { N.vozDetener(); cerrarHoja(); toast("Descarga en pausa. Sigue desde donde quedó cuando la retomes."); };
+    $("#sTocar").onclick = () => { cerrarHoja(); empezarSync(t); };
+  }
+
+  function textoAjusteVoz() {
+    if (st.voz.fase === "bajando") return `<p>Bajando: ${MB(st.voz.bajado)} de ${MB(st.voz.total)} MB.</p><button class="enlace" id="ajParar">Pausar</button>`;
+    if (vozListo()) return `<p>Listo en el teléfono. Tus letras se sincronizan solas la primera vez que las abres.</p><button class="enlace" id="ajBorrar">Borrar el reconocedor y liberar 640 MB</button>`;
+    return `<p>Para que la letra siga tu voz, la app baja una sola vez unos 640 MB.</p><button class="enlace" id="ajBajar">Bajar el reconocedor</button>`;
+  }
+  function enlazarAjusteVoz() {
+    const a = $("#ajVoz"); if (!a) return;
+    a.onclick = (ev) => {
+      const id = ev.target.id;
+      if (id === "ajBajar") { N.vozBajar(); st.voz.fase = "bajando"; }
+      else if (id === "ajParar") { N.vozDetener(); st.voz.fase = ""; }
+      else if (id === "ajBorrar") { N.vozOlvidar(); st.voz.modelo = "falta"; toast("Reconocedor borrado. Tus letras ya sincronizadas siguen igual."); }
+      else return;
+      a.innerHTML = textoAjusteVoz();
+    };
+  }
+
   // ----- sincronizar tocando -----
   function empezarSync(t) {
     const f = firma(t);
@@ -1132,8 +1235,10 @@
       <div class="ajuste"><div class="e">Tu carpeta</div><p class="ruta">Música › Project Sound</p><p>En la app Archivos la encuentras como Music/Project Sound. Si copias ahí un MP3 a mano, también aparece en Mis canciones.</p></div>
       <div class="ajuste"><div class="e">Descartados</div><p>${nd ? plural(nd, "archivo que quitaste de la lista.", "archivos que quitaste de la lista.") : "No descartaste nada todavía."}</p>${nd ? `<button class="enlace" id="verD">Ver y recuperar</button>` : ""}</div>
       <div class="ajuste"><div class="e">Nombre de artista</div><p>Sale en todas tus canciones, en la notificación y en el widget.</p><div class="fila-artista"><input class="campo" id="aArtista" maxlength="60" value="${esc(mem.artista)}" placeholder="Tu nombre de artista" autocomplete="off"><button class="btn oro" id="aGuardar">Guardar</button></div></div>
+      <div class="ajuste"><div class="e">Sincronizar letras</div><div id="ajVoz">${textoAjusteVoz()}</div><p class="chico">Reconocimiento de voz con Parakeet TDT de NVIDIA (CC-BY-4.0) y ONNX Runtime de Microsoft.</p></div>
       <div class="ajuste"><div class="e">Versión</div><p>Project Sound ${esc(v)}</p><button class="enlace" id="act">Buscar actualizaciones</button></div>`);
     const vd = $("#verD"); if (vd) vd.onclick = verDescartados;
+    enlazarAjusteVoz();
     $("#aGuardar").onclick = () => {
       mem.artista = $("#aArtista").value.trim().slice(0, 60);
       guardar();
@@ -1292,7 +1397,7 @@
         <button class="icono" id="comp" aria-label="Opciones">${IC.puntos.replace("<svg", '<svg style="fill:currentColor;stroke:none"')}</button></div>
       ${st.verLetra ? `<div class="letra${st.sync ? " sincronizando" : ""}">${st.sync
         ? `<div class="letra-cab"><b>Sincronizando · <span id="syncCuenta">${st.sync.i} de ${st.sync.t.length}</span></b><span><button class="enlace" id="sDesh">Deshacer</button><button class="enlace" id="sListo" style="margin-left:14px">Listo</button></span></div>`
-        : `<div class="letra-cab"><b>${tiemposDe(firma(t), letra) ? "Letra sincronizada" : "Letra"}</b><span><button class="enlace" id="lSync">Sincronizar</button><button class="enlace" id="lEditar" style="margin-left:14px">Editar</button></span></div>`}
+        : `<div class="letra-cab"><b id="lEstado">${estadoLetra(t, letra)}</b><span><button class="enlace" id="lSync">Sincronizar</button><button class="enlace" id="lEditar" style="margin-left:14px">Editar</button></span></div>`}
         <div class="letra-txt" id="letraTxt">${htmlLetra(letra)}</div>${st.sync ? `<button class="btn play ancho" id="sMarcar">Marcar línea</button>` : ""}</div>` : `<div class="portada">${arte(t)}</div>`}
       <div class="titulo-son"><div><h2>${esc(t.titulo || e.titulo)}</h2><div class="art">${esc((t.artista != null ? t.artista : e.artista) || "Tu música")}</div></div>
         ${t.nombre && !st.prueba ? `<button class="corazon${gusta ? " on" : ""}" id="bGusta" aria-label="Me gusta">${IC.cora}</button>` : ""}</div>
@@ -1332,7 +1437,8 @@
     const bl = $("#bLetra");
     if (bl) bl.onclick = () => { if (!letra) { editarLetra(t); return; } st.verLetra = !st.verLetra; pintarSonando(); };
     const le = $("#lEditar"); if (le) le.onclick = () => editarLetra(t);
-    const ls = $("#lSync"); if (ls) ls.onclick = () => empezarSync(t);
+    const ls = $("#lSync"); if (ls) ls.onclick = () => hojaSincronizar(t);
+    if (st.verLetra && letra && !st.sync) vozAuto(t, letra);
     const sm = $("#sMarcar"); if (sm) sm.onclick = marcarSync;
     const sd = $("#sDesh"); if (sd) sd.onclick = deshacerSync;
     const sl = $("#sListo"); if (sl) sl.onclick = () => terminarSync(true);
@@ -1476,6 +1582,7 @@
       t("Grabación 2026-12-29", "Recordings/Voice Recorder/", m(1, 38), 3, "Grabacion_20261229.mp3", ""),
     ];
     let son = null, timer = null;
+    const voz = { modelo: "falta", fase: "", bajado: 0, total: 0, avance: 0, key: "" }, palabrasSim = {};
     const call = (fn, ...a) => setTimeout(() => window[fn] && window[fn](...a), 350);
     const avisar = () => setTimeout(() => window.__onSonando && window.__onSonando(), 30);
     const S = {
@@ -1532,6 +1639,27 @@
         return JSON.stringify({ activo: true, key: c.key, titulo: c.titulo, artista: c.artista, vol: c.vol, id: c.id, uri: c.uri, pos: son.pos, dur: c.dur, sonando: son.sonando, cargando: false, aleatorio: son.aleatorio, repetir: son.repetir, lugar: son.paso + 1, total: son.orden.length, dormir: son.dormir > 0 ? Math.max(1, son.dormir) : son.dormir });
       },
       letraMp3: (u) => /\/10[35]$/.test(u) ? "[Verso 1]\nEsta letra viene dentro del MP3\ncomo la guarda Suno al descargar\n\n[Coro]\nY se lee sola mientras suena\nlínea por línea hasta el final" : "",
+      vozEstado: () => JSON.stringify(voz),
+      vozBajar: () => { voz.fase = "bajando"; voz.total = 671658101; voz.bajado = 0; const k = setInterval(() => { voz.bajado += 90e6; if (voz.bajado >= voz.total) { clearInterval(k); voz.bajado = voz.total; voz.fase = ""; voz.modelo = "listo"; call("__onVoz", JSON.stringify(Object.assign({ tipo: "modelo" }, voz))); } else call("__onVoz", JSON.stringify(Object.assign({ tipo: "estado" }, voz))); }, 400); },
+      vozDetener: () => { voz.fase = ""; },
+      vozOlvidar: () => { voz.modelo = "falta"; },
+      vozEscuchar: (key, uri) => {
+        voz.fase = "escuchando"; voz.key = key; voz.avance = 0;
+        const k = setInterval(() => {
+          voz.avance += 0.25;
+          if (voz.avance >= 1) {
+            clearInterval(k); voz.fase = "";
+            const t = todos.find((x) => x.uri === uri);
+            const txt = (t && /\/10[35]$/.test(uri)) ? S.letraMp3(uri) : (localStorage.getItem("pista.v1") || "");
+            let letra = "";
+            try { const m = JSON.parse(localStorage.getItem("pista.v1") || "{}"); letra = (m.letras || {})[key] || S.letraMp3(uri); } catch (e) { letra = S.letraMp3(uri); }
+            let seg = 3; palabrasSim[key] = [];
+            for (const l of letra.split("\n")) { const s2 = l.replace(/^\[[^\]]*\]\s*/, "").trim(); if (!s2 || /^\[.*\]$/.test(l.trim())) continue; for (const w of s2.split(/\s+/)) { palabrasSim[key].push([seg, w]); seg += 0.35; } seg += 0.8; }
+            call("__onVoz", JSON.stringify(Object.assign({ tipo: "palabras" }, voz)));
+          } else call("__onVoz", JSON.stringify(Object.assign({ tipo: "estado" }, voz)));
+        }, 500);
+      },
+      vozPalabras: (key) => palabrasSim[key] ? JSON.stringify(palabrasSim[key]) : "",
       guardarPortada: () => true, quitarPortada: () => {}, temaCambiado: () => {},
       webReady: () => {}, irPantalla: () => "", checkUpdate: () => call("__onUpdate", JSON.stringify({ estado: "al_dia" })), installUpdate: () => {}, pendingApk: () => "", version: () => "vista previa", vibrate: () => {},
     };

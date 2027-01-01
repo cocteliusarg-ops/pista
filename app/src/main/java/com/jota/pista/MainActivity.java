@@ -109,6 +109,7 @@ public class MainActivity extends Activity {
         });
         web.addJavascriptInterface(new Bridge(this), "PistaNativo");
         Reproductor.oyente = () -> js("window.__onSonando && window.__onSonando()");
+        Voz.oyente = (j) -> js("window.__onVoz && window.__onVoz(" + JSONObject.quote(j) + ")");
         loadApp();
     }
 
@@ -346,6 +347,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         Reproductor.oyente = null;
+        Voz.oyente = null;
         super.onDestroy();
     }
 

@@ -552,3 +552,10 @@ textarea::placeholder { color: var(--tenue); }
 .fila-artista { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
 .fila-artista .campo { flex: 1; height: 46px; }
 .fila-artista .btn { flex: none; height: 46px; padding: 0 18px; }
+
+/* Sincronizar la letra */
+.opcion-sync { padding: 14px 0; border-bottom: 1px solid var(--linea); }
+.opcion-sync:last-child { border-bottom: 0; }
+.opcion-sync b { display: block; font-size: 16px; margin-bottom: 6px; }
+.opcion-sync p { color: var(--tenue); margin: 0 0 12px; line-height: 1.45; }
+.ajuste p.chico { font-size: 12px; color: var(--tenue); margin-top: 10px; }

@@ -116,6 +116,22 @@ final class Bridge {
         return u == null ? "" : Letras.leer(act, u);
     }
 
+    // ---------- escuchar la canción para sincronizar la letra ----------
+
+    @JavascriptInterface public String vozEstado() { return Voz.estado(act); }
+    @JavascriptInterface public void vozBajar() { Voz.bajar(act); }
+    @JavascriptInterface public void vozDetener() { Voz.detener(act); }
+    @JavascriptInterface public void vozOlvidar() { Voz.detener(act); Voz.olvidarModelo(act); }
+
+    @JavascriptInterface
+    public void vozEscuchar(String key, String uri) {
+        if (key == null || key.length() > 300 || Musica.uriSegura(uri) == null) return;
+        Voz.escuchar(act, key, uri);
+    }
+
+    @JavascriptInterface
+    public String vozPalabras(String key) { return key == null || key.length() > 300 ? "" : Voz.palabras(act, key); }
+
     @JavascriptInterface public void temporizador(double ms) { Reproductor.comando(() -> Reproductor.vivo.temporizador((long) ms)); }
 
     // ---------- app ----------
