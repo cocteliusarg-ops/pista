@@ -963,6 +963,7 @@
     const b = $("#borrarL"); if (b) b.onclick = () => { delete mem.letras[f]; delete mem.tiempos[f]; guardar(); cerrarHoja(); toast("Letra quitada"); if (st.abierto) pintarSonando(); };
     $("#ok").onclick = () => {
       const v = $("#tLetra").value.replace(/\r/g, "").replace(/\n{3,}/g, "\n\n").trim();
+      if (v !== (mem.letras[f] || "")) delete mem.tiempos[f];   // letra nueva: los tiempos marcados antes ya no sirven
       if (v) mem.letras[f] = v.slice(0, 20000); else delete mem.letras[f];
       guardar();
       cerrarHoja();
