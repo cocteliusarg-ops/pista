@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#0B0A0C">
 <title>Pista · tu música, toda junta</title>
-<meta name="claude:search" content="Pista es el reproductor de música de Jota para Android: busca todos los MP3 del teléfono, le deja descartar lo que no es suyo, como notas de voz, y pasa las canciones elegidas a una sola carpeta (Música/Pista) para escucharlas juntas. Tema oscuro en negro, dorado y rojo.">
+<meta name="claude:search" content="Pista es un reproductor de música para Android al estilo de Spotify: busca los MP3 del teléfono, deja descartar lo que no es música, como notas de voz, y pasa las canciones elegidas a una sola carpeta (Música/Pista). Tiene inicio con lo que escuchaste hace poco, me gusta, listas propias, cola y temporizador para dormir. Tema oscuro en negro, dorado y rojo.">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -31,9 +31,13 @@
   <div class="mini" id="mini" hidden></div>
 
   <nav class="tabs" aria-label="Secciones">
-    <button class="tab" data-tab="canciones">
-      <svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.6"/><circle cx="17.5" cy="16" r="2.6"/></svg>
-      <span>Mis canciones</span>
+    <button class="tab" data-tab="inicio">
+      <svg viewBox="0 0 24 24"><path d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19z"/></svg>
+      <span>Inicio</span>
+    </button>
+    <button class="tab" data-tab="biblioteca">
+      <svg viewBox="0 0 24 24"><path d="M5 4v16M9.5 4v16"/><path d="M14 4.6l4.8 14.8"/></svg>
+      <span>Biblioteca</span>
     </button>
     <button class="tab" data-tab="sumar">
       <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M11 8v6M8 11h6"/></svg>

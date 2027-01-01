@@ -18,17 +18,25 @@
     descartados: guardado.descartados || {}, // firma -> {titulo, nombre, carpeta, size}
     importados: guardado.importados || {},   // firma -> fecha
     orden: guardado.orden || "recientes",
+    gusta: guardado.gusta || {},             // firma -> fecha
+    listas: guardado.listas || [],           // [{id, nombre, temas: [firma], fecha}]
+    plays: guardado.plays || {},             // firma -> veces
+    recientes: guardado.recientes || [],     // [firma], la más nueva primero
+    ultima: guardado.ultima || null,         // {cola: [firma], firma, pos, mez}
+    vista: guardado.vista || "canciones",
   };
+  let guardarT = 0;
   function guardar() {
     const s = JSON.stringify(mem);
     try { localStorage.setItem(KEY, s); } catch (e) {}
     try { N.save(s); } catch (e) {}
   }
+  function guardarLuego() { clearTimeout(guardarT); guardarT = setTimeout(guardar, 4000); }
   const firma = (t) => (t.nombre || "").toLowerCase() + "|" + (t.size || 0);
 
   // ---------- estado ----------
   const st = {
-    tab: "canciones",
+    tab: "inicio",
     permiso: N.tienePermiso(),
     pista: null, todos: null, // null = todavía buscando
     buscandoTodos: false,
@@ -41,6 +49,9 @@
     apk: "",
     mover: true,
     pasando: false,
+    lista: null,    // id de la lista abierta en Biblioteca
+    ctx: {},        // listas que se están mostrando, para saber qué tocar
+    contada: "",    // última canción sumada a las escuchas
   };
 
   // ---------- utilidades ----------
@@ -106,22 +117,19 @@
     check: `<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`,
     carpeta: `<svg viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>`,
     basura: `<svg viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.8 12.2c.1 1 .9 1.8 1.9 1.8h5.6c1 0 1.8-.8 1.9-1.8L17.5 7"/></svg>`,
+    cora: `<svg viewBox="0 0 24 24"><path d="M12 20.3s-7.8-4.6-7.8-10.4A4.4 4.4 0 0 1 12 7.2a4.4 4.4 0 0 1 7.8 2.7c0 5.8-7.8 10.4-7.8 10.4z"/></svg>`,
+    luna: `<svg viewBox="0 0 24 24"><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1z"/></svg>`,
+    cola: `<svg viewBox="0 0 24 24"><path d="M4 6h12M4 11h12M4 16h7M15.5 14.5v6l5-3z"/></svg>`,
+    mas: `<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>`,
+    atras: `<svg viewBox="0 0 24 24"><path d="M15 5.5L8.5 12l6.5 6.5"/></svg>`,
+    despues: `<svg viewBox="0 0 24 24"><path d="M4 12h9M4 17h9M4 7h6"/><path d="M15 4.5v6l5-3z"/></svg>`,
+    aLista: `<svg viewBox="0 0 24 24"><path d="M4 6h11M4 11h11M4 16h7"/><path d="M17.5 13v7M14 16.5h7"/></svg>`,
+    lapiz: `<svg viewBox="0 0 24 24"><path d="M4.5 19.5l1-4L15.8 5.2a2 2 0 0 1 2.9 0l.1.1a2 2 0 0 1 0 2.9L8.5 18.5z"/></svg>`,
+    reloj: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg>`,
     flecha: `<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`,
   };
 
   // ---------- listas ----------
-  function biblioteca() {
-    let l = (st.pista || []).slice();
-    if (mem.orden === "az") l.sort((a, b) => a.titulo.localeCompare(b.titulo, "es", { sensitivity: "base" }));
-    else l.sort((a, b) => b.fecha - a.fecha);
-    return l;
-  }
-  function visibles() {
-    const q = st.filtro.trim().toLowerCase();
-    const l = biblioteca();
-    return q ? l.filter((t) => (t.titulo + " " + t.artista + " " + t.album).toLowerCase().includes(q)) : l;
-  }
-
   /** Los MP3 fuera de Pista, separados en: para revisar, ya copiados y descartados. */
   function candidatos() {
     const enPista = new Set((st.pista || []).map(firma));
@@ -169,19 +177,53 @@
     g.textContent = n > 99 ? "99+" : n;
   }
 
+  // ---------- colecciones ----------
+  function porFirma() {
+    const m = new Map();
+    for (const t of st.pista || []) if (!m.has(firma(t))) m.set(firma(t), t);
+    return m;
+  }
+  const deFirmas = (fs) => { const m = porFirma(); return fs.map((f) => m.get(f)).filter(Boolean); };
+  const gustadas = () => {
+    const l = (st.pista || []).filter((t) => mem.gusta[firma(t)]);
+    return l.sort((a, b) => mem.gusta[firma(b)] - mem.gusta[firma(a)]);
+  };
+  const masEscuchadas = () => (st.pista || []).filter((t) => mem.plays[firma(t)]).sort((a, b) => mem.plays[firma(b)] - mem.plays[firma(a)]).slice(0, 5);
+  const recientes = () => deFirmas(mem.recientes).slice(0, 12);
+  const recienSumadas = () => (st.pista || []).slice().sort((a, b) => b.fecha - a.fecha);
+  const lista = (id) => mem.listas.find((l) => l.id === id);
+  const temasLista = (l) => l ? deFirmas(l.temas) : [];
+  const meGusta = (t) => !!(t && mem.gusta[firma(t)]);
+
+  function alternarGusta(t) {
+    if (!t) return;
+    const f = firma(t);
+    if (mem.gusta[f]) { delete mem.gusta[f]; toast("Quitada de Me gusta"); }
+    else { mem.gusta[f] = Date.now(); toast("Agregada a Me gusta"); vibrar(18); }
+    guardar();
+  }
+
+  function mosaico(temas, cls = "") {
+    const t4 = temas.slice(0, 4);
+    if (t4.length < 4) return `<div class="mosaico uno ${cls}">${arte(t4[0] || { titulo: "lista vacía" })}</div>`;
+    return `<div class="mosaico ${cls}">${t4.map((t) => arte(t)).join("")}</div>`;
+  }
+
   // ---------- pantallas ----------
   function pintar() {
     const app = $("#app");
-    app.classList.toggle("con-mini", !!st.son.activo);
+    app.classList.toggle("con-mini", miniVisible());
     $$(".tab").forEach((b) => b.classList.toggle("on", b.dataset.tab === st.tab));
     const s = $("#screen");
     const y = s.scrollTop;
     $(".accion-fija") && $(".accion-fija").remove();
     app.classList.remove("con-accion");
-    if (!st.permiso) { s.innerHTML = pantallaPermiso(); $(".tabs").hidden = true; ligarPermiso(); return; }
+    st.ctx = {};
+    if (!st.permiso) { s.innerHTML = pantallaPermiso(); $(".tabs").hidden = true; $("#mini").hidden = true; ligarPermiso(); return; }
     $(".tabs").hidden = false;
-    s.innerHTML = st.tab === "sumar" ? pantallaSumar() : pantallaCanciones();
-    if (st.tab === "sumar") ligarSumar(); else ligarCanciones();
+    s.onclick = null;
+    if (st.tab === "sumar") { s.innerHTML = pantallaSumar(); ligarSumar(); }
+    else { s.innerHTML = st.tab === "biblioteca" ? pantallaBiblioteca() : pantallaInicio(); ligarComun(); }
     s.scrollTop = y;
     pintarMini();
   }
@@ -203,67 +245,326 @@
   };
 
   function demo() { return enTelefono ? "" : `<p class="demo">Vista previa con canciones de ejemplo. En tu teléfono verás tus MP3 de verdad.</p>`; }
+  function cargando(txt) {
+    return `<div class="cargando"><div class="vinilo">${arte({ titulo: "carga" })}</div><div>${esc(txt)}</div></div>`;
+  }
+  function avisoApk() {
+    return st.apk ? `<div class="aviso oro"><div class="pto">${IC.flecha}</div><div class="txt"><b>Hay una versión nueva de Pista</b>La ${esc(st.apk)} está lista para instalar.</div><button class="btn oro" data-accion="instalar" style="height:40px;padding:0 14px">Instalar</button></div>` : "";
+  }
+  function avisoNuevos() {
+    const n = st.todos ? candidatos().revisar.length : 0;
+    return n ? `<div class="aviso"><div class="pto">${IC.lupa}</div><div class="txt"><b>${n === 1 ? "Hay 1 MP3 nuevo" : `Hay ${n} MP3 nuevos`}</b>Están fuera de tu carpeta. Revisa cuáles son tuyos.</div><button class="enlace" data-accion="irSumar">Revisar</button></div>` : "";
+  }
+  function vacioBiblioteca() {
+    const n = st.todos ? candidatos().revisar.length : 0;
+    return `<div class="vacio"><div class="vinilo">${arte({ titulo: "vacío" })}</div>
+      <h2>Todavía no hay canciones en Pista</h2>
+      <p>${n ? `Encontré ${plural(n, "MP3", "MP3")} en tu teléfono. Elige las tuyas y las junto en tu carpeta.` : "Descarga tus canciones en MP3 y después búscalas desde aquí."}</p>
+      <button class="btn oro" data-accion="irSumar">${n ? "Revisar mis MP3" : "Buscar mis MP3"}</button></div>`;
+  }
 
-  function pantallaCanciones() {
+  // ----- inicio -----
+  function saludo() {
+    const h = new Date().getHours();
+    return h < 6 ? "Buenas noches" : h < 13 ? "Buenos días" : h < 20 ? "Buenas tardes" : "Buenas noches";
+  }
+
+  function pantallaInicio() {
     if (st.pista === null) return cargando("Buscando tu música…");
-    const lib = biblioteca();
-    const nuevos = st.todos ? candidatos().revisar.length : 0;
-    let h = demo();
-    if (st.apk) h += `<div class="aviso oro"><div class="pto">${IC.flecha}</div><div class="txt"><b>Hay una versión nueva de Pista</b>La ${esc(st.apk)} está lista para instalar.</div><button class="btn oro" id="instalar" style="height:40px;padding:0 14px">Instalar</button></div>`;
-    if (!lib.length) {
-      return h + `<div class="vacio"><div class="vinilo">${arte({ titulo: "vacío" })}</div>
-        <h2>Todavía no hay canciones en Pista</h2>
-        <p>${nuevos ? `Encontré ${plural(nuevos, "MP3", "MP3")} en tu teléfono. Elige las tuyas y las junto en tu carpeta.` : "Descarga tus canciones en MP3 y después búscalas desde aquí."}</p>
-        <button class="btn oro" id="irSumar">${nuevos ? "Revisar mis MP3" : "Buscar mis MP3"}</button></div>`;
+    let h = demo() + `<div class="saludo">${saludo()}, Jota</div>` + avisoApk();
+    if (!st.pista.length) return h + vacioBiblioteca();
+    // seguir escuchando
+    const u = mem.ultima && !st.son.activo ? deFirmas([mem.ultima.firma])[0] : null;
+    if (u) {
+      const pr = u.dur ? Math.min(100, (mem.ultima.pos / u.dur) * 100) : 0;
+      h += `<div class="seguir" data-accion="continuar">${arte(u)}<div class="info"><div class="e">Seguir escuchando</div><div class="t">${esc(u.titulo)}</div>
+        <div class="s">${esc(u.artista || "Tu música")} · quedó en ${dur(mem.ultima.pos)}</div><div class="pr"><i style="width:${pr}%"></i></div></div>
+        <span class="redondo">${IC.play}</span></div>`;
     }
+    // accesos
+    const accesos = [
+      `<button class="acceso" data-accion="verGusta"><span class="ico gusta">${IC.cora}</span><b>Canciones que te gustan</b></button>`,
+      `<button class="acceso" data-accion="todoMezcla"><span class="ico mez">${IC.mezcla}</span><b>Todo en aleatorio</b></button>`,
+      ...mem.listas.slice(0, 3).map((l) => `<button class="acceso" data-lista="${esc(l.id)}">${mosaico(temasLista(l))}<b>${esc(l.nombre)}</b></button>`),
+    ];
+    if (mem.listas.length < 2) accesos.push(`<button class="acceso" data-accion="nuevaLista"><span class="ico nueva">${IC.mas}</span><b>Crear una lista</b></button>`);
+    if (accesos.length % 2) accesos.push(`<button class="acceso" data-accion="verRecien"><span class="ico recien">${IC.reloj}</span><b>Recién sumadas</b></button>`);
+    h += `<div class="accesos">${accesos.join("")}</div>`;
+    h += avisoNuevos();
+    // escuchadas hace poco
+    const rec = recientes();
+    st.ctx.rec = rec;
+    if (rec.length) {
+      h += `<div class="seccion"><h2>Escuchadas hace poco</h2></div><div class="carrusel">${rec.map((t, i) => `<button class="tarjeta" data-ctx="rec" data-i="${i}">${arte(t)}<b>${esc(t.titulo)}</b><span>${esc(t.artista || "Tu música")}</span></button>`).join("")}</div>`;
+    }
+    // lo que más escuchas
+    const top = masEscuchadas();
+    st.ctx.top = top;
+    if (top.length >= 2) {
+      h += `<div class="seccion"><h2>Lo que más escuchas</h2></div><div class="ranking">${top.map((t, i) => filaTema(t, "top", i, `<span class="num">${i + 1}</span>`, `${plural(mem.plays[firma(t)], "vez", "veces")}`)).join("")}</div>`;
+    }
+    // recién sumadas
+    const rs = recienSumadas().slice(0, 10);
+    st.ctx.nuevas = rs;
+    h += `<div class="seccion"><h2>Recién sumadas</h2></div><div class="carrusel">${rs.map((t, i) => `<button class="tarjeta" data-ctx="nuevas" data-i="${i}">${arte(t)}<b>${esc(t.titulo)}</b><span>${esc(t.artista || "Tu música")}</span></button>`).join("")}</div>`;
+    if (mem.listas.length) {
+      h += `<div class="seccion"><h2>Tus listas</h2><button class="enlace" data-accion="verListas">Ver todas</button></div><div class="carrusel">${mem.listas.map((l) => { const ts = temasLista(l); return `<button class="tarjeta" data-lista="${esc(l.id)}">${mosaico(ts)}<b>${esc(l.nombre)}</b><span>${plural(ts.length, "canción", "canciones")}</span></button>`; }).join("")}</div>`;
+    }
+    return h;
+  }
+
+  // ----- biblioteca -----
+  function biblioteca() {
+    let l = (st.pista || []).slice();
+    if (mem.orden === "az") l.sort((a, b) => a.titulo.localeCompare(b.titulo, "es", { sensitivity: "base" }));
+    else l.sort((a, b) => b.fecha - a.fecha);
+    return l;
+  }
+  function filtrar(l) {
+    const q = st.filtro.trim().toLowerCase();
+    return q ? l.filter((t) => (t.titulo + " " + t.artista + " " + t.album).toLowerCase().includes(q)) : l;
+  }
+  const visibles = () => filtrar(biblioteca());
+
+  function pantallaBiblioteca() {
+    if (st.pista === null) return cargando("Buscando tu música…");
+    if (st.lista === "gusta") return pantallaGusta();
+    if (st.lista === "recien") return pantallaRecien();
+    if (st.lista && lista(st.lista)) return pantallaLista(lista(st.lista));
+    st.lista = null;
+    let h = demo() + avisoApk();
+    if (!st.pista.length) return h + vacioBiblioteca();
+    const v = mem.vista;
+    h += `<div class="chips">${[["canciones", "Canciones"], ["gusta", "Me gusta"], ["listas", "Listas"]].map(([k, n]) => `<button class="chip${v === k ? " on" : ""}" data-vista="${k}">${n}</button>`).join("")}</div>`;
+    if (v === "listas") return h + pantallaListas();
+    if (v === "gusta") {
+      const g = gustadas();
+      st.ctx.gusta = g;
+      return h + (g.length ? cabGusta(g) + `<div class="lista">${g.map((t, i) => filaTema(t, "gusta", i)).join("")}</div>`
+        : `<div class="vacio"><h2>Todavía no marcaste ninguna</h2><p>Toca el corazón mientras suena una canción, o en su menú, y aparece aquí.</p></div>`);
+    }
+    const lib = biblioteca();
     const ms = lib.reduce((a, t) => a + (t.dur || 0), 0);
     h += `<section class="hero"><div class="eti">Tu carpeta · Música › Pista</div>
       <h1>Mis canciones</h1>
       <div class="cifras">${plural(lib.length, "canción", "canciones")} · ${total(ms)}</div>
       <div class="acciones">
-        <button class="btn oro" id="todo">${IC.play}Reproducir</button>
-        <button class="btn linea" id="mezclar">${IC.mezcla}Aleatorio</button>
+        <button class="btn oro" data-accion="todo">${IC.play}Reproducir</button>
+        <button class="btn linea" data-accion="todoMezcla">${IC.mezcla}Aleatorio</button>
       </div></section>`;
-    if (nuevos) h += `<div class="aviso"><div class="pto">${IC.lupa}</div><div class="txt"><b>${nuevos === 1 ? "Hay 1 MP3 nuevo" : `Hay ${nuevos} MP3 nuevos`}</b>Están fuera de tu carpeta. Revisa cuáles son tuyos.</div><button class="enlace" id="irSumar">Revisar</button></div>`;
+    h += avisoNuevos();
     h += `<div class="herr"><label class="buscador">${IC.lupa}<input id="filtro" type="search" placeholder="Buscar en tus canciones" value="${esc(st.filtro)}" autocomplete="off"></label>
-      <button class="orden" id="orden">${mem.orden === "az" ? "A–Z" : "Recientes"}</button></div>`;
-    const vis = visibles();
-    h += `<div class="lista" id="lista">${vis.map(filaTema).join("") || `<div class="nada">Ninguna canción coincide con “${esc(st.filtro)}”.</div>`}</div>`;
+      <button class="orden" data-accion="orden">${mem.orden === "az" ? "A–Z" : "Recientes"}</button></div>`;
+    h += `<div class="lista" id="lista">${listaTodas()}</div>`;
     return h;
   }
+  function listaTodas() {
+    const vis = visibles();
+    st.ctx.todas = vis;
+    return vis.map((t, i) => filaTema(t, "todas", i)).join("") || `<div class="nada">Ninguna canción coincide con “${esc(st.filtro)}”.</div>`;
+  }
 
-  function filaTema(t) {
+  function cabGusta(g) {
+    const ms = g.reduce((a, t) => a + (t.dur || 0), 0);
+    return `<div class="cab-lista"><div class="portada-g" style="background:linear-gradient(135deg,#E0584C,#5A1512)">${IC.cora}</div>
+      <div class="info"><div class="e">Lista</div><h1>Canciones que te gustan</h1><div class="s">${plural(g.length, "canción", "canciones")} · ${total(ms)}</div></div></div>
+      <div class="botones-lista"><button class="btn oro" data-accion="tocarCtx" data-c="gusta">${IC.play}Reproducir</button><button class="btn linea" data-accion="mezclarCtx" data-c="gusta">${IC.mezcla}Aleatorio</button></div>`;
+  }
+
+  function pantallaGusta() {
+    const g = gustadas();
+    st.ctx.gusta = g;
+    return `<button class="volver" data-accion="cerrarLista">${IC.atras}Biblioteca</button>` + cabGusta(g) +
+      (g.length ? `<div class="lista">${g.map((t, i) => filaTema(t, "gusta", i)).join("")}</div>` : `<div class="nada">Toca el corazón de una canción para guardarla aquí.</div>`);
+  }
+
+  function pantallaRecien() {
+    const l = recienSumadas();
+    st.ctx.nuevas = l;
+    return `<button class="volver" data-accion="cerrarLista">${IC.atras}Inicio</button>
+      <div class="cab-lista"><div class="portada-g" style="background:linear-gradient(135deg,#5A3C8A,#1E1A30)">${IC.reloj.replace("<svg", '<svg style="fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round"')}</div>
+      <div class="info"><div class="e">Lista</div><h1>Recién sumadas</h1><div class="s">Lo último que pasaste a Pista</div></div></div>
+      <div class="botones-lista"><button class="btn oro" data-accion="tocarCtx" data-c="nuevas">${IC.play}Reproducir</button><button class="btn linea" data-accion="mezclarCtx" data-c="nuevas">${IC.mezcla}Aleatorio</button></div>
+      <div class="lista">${l.map((t, i) => filaTema(t, "nuevas", i)).join("")}</div>`;
+  }
+
+  function pantallaListas() {
+    let h = `<div class="lista"><button class="fila" data-accion="nuevaLista" style="width:100%;text-align:left"><span class="acceso" style="width:50px;height:50px;border-radius:10px;padding:0"><span class="ico nueva" style="width:50px;height:50px">${IC.mas}</span></span><div class="info"><div class="t">Crear una lista</div><div class="s">Junta las canciones como quieras</div></div></button>`;
+    h += `<button class="fila" data-accion="verGusta" style="width:100%;text-align:left"><span class="ico gusta" style="width:50px;height:50px;border-radius:10px;display:grid;place-items:center">${IC.cora.replace("<svg", '<svg style="width:22px;height:22px;fill:#fff"')}</span><div class="info"><div class="t">Canciones que te gustan</div><div class="s">${plural(gustadas().length, "canción", "canciones")}</div></div></button>`;
+    h += mem.listas.map((l) => { const ts = temasLista(l); return `<button class="fila" data-lista="${esc(l.id)}" style="width:100%;text-align:left">${mosaico(ts).replace('class="mosaico', 'style="width:50px;height:50px" class="mosaico')}<div class="info"><div class="t">${esc(l.nombre)}</div><div class="s">${plural(ts.length, "canción", "canciones")} · ${total(ts.reduce((a, t) => a + (t.dur || 0), 0))}</div></div></button>`; }).join("");
+    return h + `</div>`;
+  }
+
+  function pantallaLista(l) {
+    const ts = temasLista(l);
+    const c = "lista:" + l.id;
+    st.ctx[c] = ts;
+    const ms = ts.reduce((a, t) => a + (t.dur || 0), 0);
+    return `<button class="volver" data-accion="cerrarLista">${IC.atras}Biblioteca</button>
+      <div class="cab-lista">${mosaico(ts)}<div class="info"><div class="e">Tu lista</div><h1>${esc(l.nombre)}</h1><div class="s">${plural(ts.length, "canción", "canciones")}${ts.length ? " · " + total(ms) : ""}</div></div></div>
+      <div class="botones-lista"><button class="btn oro" data-accion="tocarCtx" data-c="${esc(c)}"${ts.length ? "" : " disabled"}>${IC.play}Reproducir</button>
+        <button class="btn linea" data-accion="mezclarCtx" data-c="${esc(c)}"${ts.length ? "" : " disabled"}>${IC.mezcla}Aleatorio</button>
+        <button class="icono" data-accion="menuLista" aria-label="Opciones de la lista">${IC.puntos.replace("<svg", '<svg style="fill:currentColor;stroke:none"')}</button></div>
+      <div class="pad" style="margin-bottom:8px"><button class="btn linea ancho" data-accion="sumarALista">${IC.mas}Agregar canciones</button></div>
+      <div class="lista">${ts.map((t, i) => filaTema(t, c, i)).join("") || `<div class="nada">Esta lista está vacía. Toca Agregar canciones.</div>`}</div>`;
+  }
+
+  function filaTema(t, ctx, i, antes = "", extra = "") {
     const on = st.son.activo && st.son.key === t.key;
     const ondas = on ? `<span class="ondas${st.son.sonando ? "" : " quieta"}"><i></i><i></i><i></i></span>` : "";
-    return `<div class="fila${on ? " on" : ""}" data-key="${esc(t.key)}">
-      ${arte(t)}
-      <div class="info"><div class="t">${ondas}${esc(t.titulo)}</div><div class="s">${esc(t.artista || "Tu música")} · <span class="m">${dur(t.dur)}</span></div></div>
-      <button class="mas" data-mas="${esc(t.key)}" aria-label="Opciones">${IC.puntos}</button></div>`;
+    const cora = meGusta(t) ? IC.cora.replace("<svg", '<svg class="cora"') : "";
+    return `<div class="fila${on ? " on" : ""}" data-key="${esc(t.key)}" data-ctx="${esc(ctx)}" data-i="${i}">
+      ${antes}${arte(t)}
+      <div class="info"><div class="t">${ondas}${esc(t.titulo)}</div><div class="s">${cora}${esc(t.artista || "Tu música")} · <span class="m">${extra ? esc(extra) : dur(t.dur)}</span></div></div>
+      <button class="mas" data-mas="${esc(t.key)}" data-ctx="${esc(ctx)}" aria-label="Opciones">${IC.puntos}</button></div>`;
   }
 
-  function cargando(txt) {
-    return `<div class="cargando"><div class="vinilo">${arte({ titulo: "carga" })}</div><div>${esc(txt)}</div></div>`;
-  }
-
-  function ligarCanciones() {
-    const irS = $("#irSumar"); if (irS) irS.onclick = () => ir("sumar");
-    const ins = $("#instalar"); if (ins) ins.onclick = () => N.installUpdate();
-    const todo = $("#todo"); if (todo) todo.onclick = () => tocar(biblioteca(), 0, false);
-    const mez = $("#mezclar"); if (mez) mez.onclick = () => tocar(biblioteca(), Math.floor(Math.random() * biblioteca().length), true);
+  /** Un solo manejador de toques para Inicio y Biblioteca. */
+  function ligarComun() {
+    const s = $("#screen");
     const f = $("#filtro");
-    if (f) f.oninput = () => { st.filtro = f.value; $("#lista").innerHTML = visibles().map(filaTema).join("") || `<div class="nada">Ninguna canción coincide con “${esc(st.filtro)}”.</div>`; };
-    const o = $("#orden"); if (o) o.onclick = () => { mem.orden = mem.orden === "az" ? "recientes" : "az"; guardar(); pintar(); };
-    const l = $("#lista");
-    if (l) l.onclick = (e) => {
+    if (f) f.oninput = () => { st.filtro = f.value; $("#lista").innerHTML = listaTodas(); };
+    s.onclick = (e) => {
       const m = e.target.closest("[data-mas]");
-      if (m) { menuTema(m.dataset.mas); return; }
-      const fila = e.target.closest(".fila");
+      if (m) { menuTema(m.dataset.mas, m.dataset.ctx); return; }
+      const vi = e.target.closest("[data-vista]");
+      if (vi) { mem.vista = vi.dataset.vista; guardar(); pintar(); return; }
+      const li = e.target.closest("[data-lista]");
+      if (li) { abrirLista(li.dataset.lista); return; }
+      const a = e.target.closest("[data-accion]");
+      if (a) { accion(a.dataset.accion, a.dataset.c); return; }
+      const fila = e.target.closest("[data-ctx][data-i]");
       if (!fila) return;
-      const lista = visibles();
-      const i = lista.findIndex((t) => t.key === fila.dataset.key);
-      if (st.son.activo && st.son.key === fila.dataset.key) { abrirSonando(); return; }
-      if (i >= 0) tocar(lista, i);
+      const l = st.ctx[fila.dataset.ctx] || [];
+      const i = +fila.dataset.i;
+      if (fila.dataset.key && st.son.activo && st.son.key === fila.dataset.key) { abrirSonando(); return; }
+      if (l[i]) tocar(l, i, false, false, fila.dataset.ctx);
     };
+  }
+
+  function abrirLista(id) {
+    st.lista = id;
+    st.tab = "biblioteca";
+    $("#screen").scrollTop = 0;
+    pintar();
+  }
+
+  function accion(a, c) {
+    const lib = biblioteca();
+    switch (a) {
+      case "instalar": N.installUpdate(); break;
+      case "irSumar": ir("sumar"); break;
+      case "todo": tocar(lib, 0, false, false, "todas"); break;
+      case "todoMezcla": if (lib.length) tocar(lib, Math.floor(Math.random() * lib.length), true, false, "todas"); break;
+      case "orden": mem.orden = mem.orden === "az" ? "recientes" : "az"; guardar(); pintar(); break;
+      case "continuar": continuar(); break;
+      case "verGusta": abrirLista("gusta"); break;
+      case "verRecien": abrirLista("recien"); break;
+      case "verListas": st.lista = null; mem.vista = "listas"; ir("biblioteca"); break;
+      case "cerrarLista": { const vino = st.lista === "recien"; st.lista = null; vino ? ir("inicio") : pintar(); break; }
+      case "nuevaLista": nombrarLista(null); break;
+      case "menuLista": menuLista(); break;
+      case "sumarALista": elegirParaLista(st.lista); break;
+      case "tocarCtx": { const l = st.ctx[c] || []; if (l.length) tocar(l, 0, false, false, c); break; }
+      case "mezclarCtx": { const l = st.ctx[c] || []; if (l.length) tocar(l, Math.floor(Math.random() * l.length), true, false, c); break; }
+    }
+  }
+
+  // ---------- listas propias ----------
+  function nombrarLista(id, luegoAgregar) {
+    const l = id ? lista(id) : null;
+    hoja(`<div class="asa"></div><h3>${l ? "Cambiar el nombre" : "Nueva lista"}</h3>
+      <p class="sub">${l ? "Ponle el nombre que quieras." : "Por ejemplo, Para entrenar o Lo nuevo de enero."}</p>
+      <input class="campo" id="nombreLista" maxlength="40" placeholder="Nombre de la lista" value="${esc(l ? l.nombre : "")}" autocomplete="off">
+      <div class="botonera"><button class="btn oro ancho" id="ok">${l ? "Guardar" : "Crear lista"}</button><button class="btn linea ancho" id="cancelar">Cancelar</button></div>`);
+    const inp = $("#nombreLista");
+    setTimeout(() => inp.focus(), 250);
+    $("#cancelar").onclick = cerrarHoja;
+    const ok = () => {
+      const nombre = inp.value.trim() || `Mi lista ${mem.listas.length + 1}`;
+      if (l) l.nombre = nombre;
+      else {
+        const nueva = { id: "l" + Date.now().toString(36), nombre, temas: [], fecha: Date.now() };
+        if (luegoAgregar) nueva.temas.push(luegoAgregar);
+        mem.listas.unshift(nueva);
+        guardar();
+        cerrarHoja();
+        if (luegoAgregar) { toast(`Agregada a ${nombre}`); pintar(); return; }
+        abrirLista(nueva.id);
+        setTimeout(() => elegirParaLista(nueva.id), 350);
+        return;
+      }
+      guardar();
+      cerrarHoja();
+      pintar();
+    };
+    $("#ok").onclick = ok;
+    inp.onkeydown = (e) => { if (e.key === "Enter") ok(); };
+  }
+
+  function menuLista() {
+    const l = lista(st.lista);
+    if (!l) return;
+    hoja(`<div class="asa"></div><h3>${esc(l.nombre)}</h3><p class="sub">${plural(l.temas.length, "canción", "canciones")}</p>
+      <button class="menu-item" id="mRen">${IC.lapiz}Cambiar el nombre</button>
+      <button class="menu-item peligro" id="mBorrar">${IC.basura}Borrar la lista</button>`);
+    $("#mRen").onclick = () => nombrarLista(l.id);
+    $("#mBorrar").onclick = () => {
+      hoja(`<div class="asa"></div><h3>¿Borrar “${esc(l.nombre)}”?</h3><p class="sub">Solo se borra la lista. Tus canciones siguen en Pista.</p>
+        <div class="botonera"><button class="btn rojo ancho" id="ok">Borrar la lista</button><button class="btn linea ancho" id="cancelar">Cancelar</button></div>`);
+      $("#cancelar").onclick = cerrarHoja;
+      $("#ok").onclick = () => { mem.listas = mem.listas.filter((x) => x.id !== l.id); st.lista = null; mem.vista = "listas"; guardar(); cerrarHoja(); pintar(); toast("Lista borrada"); };
+    };
+  }
+
+  function elegirParaLista(id) {
+    const l = lista(id);
+    if (!l) return;
+    const ya = new Set(l.temas);
+    const sel = new Set();
+    const opciones = biblioteca().filter((t) => !ya.has(firma(t)));
+    if (!opciones.length) { toast("Ya están todas tus canciones en esta lista"); return; }
+    const filas = (q) => opciones.filter((t) => !q || (t.titulo + " " + t.artista).toLowerCase().includes(q)).map((t) => `<div class="cand${sel.has(firma(t)) ? " sel" : ""}" data-f="${esc(firma(t))}"><span class="caja">${IC.check}</span>${arte(t).replace('class="arte ', 'style="width:44px;height:44px" class="arte ')}<div class="info"><div class="t">${esc(t.titulo)}</div><div class="s">${esc(t.artista || "Tu música")} · ${dur(t.dur)}</div></div></div>`).join("");
+    hoja(`<div class="asa"></div><h3>Agregar a ${esc(l.nombre)}</h3>
+      <label class="buscador" style="display:block;margin:6px 0 10px">${IC.lupa}<input id="bq" type="search" placeholder="Buscar" autocomplete="off"></label>
+      <div class="elegir" id="elegir">${filas("")}</div>
+      <div class="botonera"><button class="btn oro ancho" id="ok" disabled>Agregar</button></div>`);
+    const ok = $("#ok");
+    $("#bq").oninput = (e) => { $("#elegir").innerHTML = filas(e.target.value.trim().toLowerCase()); };
+    $("#elegir").onclick = (e) => {
+      const c = e.target.closest(".cand");
+      if (!c) return;
+      const f = c.dataset.f;
+      sel.has(f) ? sel.delete(f) : sel.add(f);
+      c.classList.toggle("sel", sel.has(f));
+      ok.disabled = !sel.size;
+      ok.textContent = sel.size ? `Agregar ${plural(sel.size, "canción", "canciones")}` : "Agregar";
+    };
+    ok.onclick = () => {
+      // se agregan en el orden de la biblioteca
+      for (const t of opciones) if (sel.has(firma(t))) l.temas.push(firma(t));
+      guardar();
+      cerrarHoja();
+      pintar();
+      toast(`${plural(sel.size, "canción agregada", "canciones agregadas")}`);
+    };
+  }
+
+  function elegirLista(t) {
+    const f = firma(t);
+    hoja(`<div class="asa"></div><h3>Agregar a una lista</h3><p class="sub">${esc(t.titulo)}</p>
+      <button class="menu-item" id="nueva">${IC.mas}Nueva lista</button>
+      ${mem.listas.map((l) => `<button class="menu-item" data-l="${esc(l.id)}">${mosaico(temasLista(l)).replace('class="mosaico', 'style="width:36px;height:36px" class="mosaico')}${esc(l.nombre)}${l.temas.includes(f) ? ` <span style="color:var(--tenue);font-weight:600;font-size:13px">ya está</span>` : ""}</button>`).join("")}`);
+    $("#nueva").onclick = () => nombrarLista(null, f);
+    $$("#sheet [data-l]").forEach((b) => b.onclick = () => {
+      const l = lista(b.dataset.l);
+      if (!l) return;
+      if (!l.temas.includes(f)) l.temas.push(f);
+      guardar();
+      cerrarHoja();
+      toast(`Agregada a ${l.nombre}`);
+      if (st.tab !== "sumar") pintar();
+    });
   }
 
   function pantallaSumar() {
@@ -427,14 +728,14 @@
     let msg = n ? `Listo: ${plural(n, "canción", "canciones")} en Pista` : "No pude pasar ninguna canción";
     if (r.fallas) msg += `. ${plural(r.fallas, "no se pudo copiar", "no se pudieron copiar")}`;
     toast(msg);
-    if (n && !r.mover) { st.tab = "canciones"; }
+    if (n && !r.mover) { st.tab = "biblioteca"; st.lista = null; mem.vista = "canciones"; }
     pedirListas(true);
   };
 
   window.__onBorrado = (motivo, ok) => {
     if (motivo === "mover") {
       toast(ok ? "Listo. Tus canciones quedaron solo en Pista" : "Se copiaron a Pista. Los originales se quedaron donde estaban");
-      st.tab = "canciones";
+      st.tab = "biblioteca"; st.lista = null; mem.vista = "canciones";
     } else if (motivo === "quitar") {
       if (ok) toast("Quitada de Pista");
     } else if (motivo === "ya") {
@@ -473,16 +774,32 @@
   }
 
   // ---------- menú de una canción ----------
-  function menuTema(key) {
+  function menuTema(key, ctx) {
     const t = (st.pista || []).find((x) => x.key === key);
     if (!t) return;
+    const enLista = ctx && ctx.startsWith("lista:") ? lista(ctx.slice(6)) : null;
+    const g = meGusta(t);
     hoja(`<div class="asa"></div>
       <div class="cab-tema">${arte(t)}<div><b>${esc(t.titulo)}</b><span>${esc(t.artista || "Tu música")} · ${dur(t.dur)} · ${peso(t.size)}</span></div></div>
-      <button class="menu-item" id="mPlay">${IC.play.replace("<svg", '<svg style="fill:var(--suave);stroke:none"')}Reproducir</button>
+      <button class="menu-item" id="mGusta">${IC.cora.replace("<svg", `<svg style="${g ? "fill:var(--rojo);stroke:var(--rojo)" : ""}"`)}${g ? "Quitar de Me gusta" : "Me gusta"}</button>
+      <button class="menu-item" id="mDespues">${IC.despues}Reproducir a continuación</button>
+      <button class="menu-item" id="mCola">${IC.cola}Agregar a la cola</button>
+      <button class="menu-item" id="mLista">${IC.aLista}Agregar a una lista</button>
       <button class="menu-item" id="mComp">${IC.compartir}Compartir</button>
+      ${enLista ? `<button class="menu-item" id="mSacar">${IC.x}Quitar de esta lista</button>` : ""}
       <button class="menu-item peligro" id="mQuitar">${IC.basura}Quitar de Pista</button>`);
-    $("#mPlay").onclick = () => { cerrarHoja(); const l = visibles(); tocar(l, Math.max(0, l.findIndex((x) => x.key === key))); };
+    $("#mGusta").onclick = () => { cerrarHoja(); alternarGusta(t); pintar(); if (st.abierto) pintarSonando(); };
+    $("#mDespues").onclick = () => { cerrarHoja(); encolar(t, true); };
+    $("#mCola").onclick = () => { cerrarHoja(); encolar(t, false); };
+    $("#mLista").onclick = () => elegirLista(t);
     $("#mComp").onclick = () => { cerrarHoja(); N.compartir(t.uri, t.titulo); };
+    if (enLista) $("#mSacar").onclick = () => {
+      const f = firma(t);
+      const i = enLista.temas.indexOf(f);
+      if (i >= 0) enLista.temas.splice(i, 1);
+      guardar(); cerrarHoja(); pintar();
+      toast(`Quitada de ${enLista.nombre}`, "Deshacer", () => { enLista.temas.splice(i, 0, f); guardar(); pintar(); });
+    };
     $("#mQuitar").onclick = () => {
       hoja(`<div class="asa"></div><h3>¿Quitar “${esc(t.titulo)}”?</h3>
         <p class="sub">Se borra el archivo de la carpeta Música › Pista. Android te va a pedir que lo confirmes.</p>
@@ -494,6 +811,13 @@
         N.quitar(JSON.stringify([t.uri]), "quitar");
       };
     };
+  }
+
+  function encolar(t, despues) {
+    N.encolar(JSON.stringify(paraCola(t)), despues);
+    vibrar(10);
+    toast(despues ? "Suena a continuación" : "Agregada a la cola");
+    setTimeout(leerEstado, 200);
   }
 
   // ---------- hojas ----------
@@ -532,12 +856,38 @@
   // ---------- reproductor ----------
   function paraCola(t) { return { key: t.key, uri: t.uri, titulo: t.titulo, artista: t.artista, vol: t.vol, id: t.id, dur: t.dur }; }
 
-  function tocar(lista, i, mezclar = false, prueba = false) {
+  function tocar(lista, i, mezclar = false, prueba = false, ctx = "") {
     if (!lista.length) return;
     st.prueba = prueba;
     N.tocar(JSON.stringify(lista.map(paraCola)), i, 0, !!mezclar);
     vibrar(10);
-    leerEstado();
+    if (!prueba) { mem.ultima = { cola: lista.map(firma), firma: firma(lista[i]), pos: 0, mez: !!mezclar }; guardar(); }
+    setTimeout(leerEstado, 150);
+  }
+
+  /** Vuelve a la última canción, en el punto donde quedó. */
+  function continuar() {
+    const u = mem.ultima;
+    if (!u) return;
+    const l = deFirmas(u.cola || []);
+    let i = l.findIndex((t) => firma(t) === u.firma);
+    if (i < 0) { const t = deFirmas([u.firma])[0]; if (!t) return; l.unshift(t); i = 0; }
+    st.prueba = false;
+    N.tocar(JSON.stringify(l.map(paraCola)), i, Math.max(0, (u.pos || 0) - 2000), !!u.mez);
+    vibrar(10);
+    setTimeout(leerEstado, 150);
+  }
+
+  function contar(e) {
+    if (st.prueba || !e.activo || e.key === st.contada) return;
+    const t = temaDe(e);
+    if (!t.nombre) return;
+    st.contada = e.key;
+    const f = firma(t);
+    mem.plays[f] = (mem.plays[f] || 0) + 1;
+    mem.recientes = [f].concat(mem.recientes.filter((x) => x !== f)).slice(0, 30);
+    if (mem.ultima) mem.ultima.firma = f;
+    guardar();
   }
 
   function leerEstado() {
@@ -545,20 +895,23 @@
     try { e = JSON.parse(N.estado()); } catch (x) {}
     const antes = st.son;
     st.son = e;
-    const cambio = antes.key !== e.key || antes.sonando !== e.sonando || antes.activo !== e.activo;
+    if (e.activo) contar(e);
+    if (e.activo && !st.prueba && mem.ultima) { mem.ultima.pos = e.pos || 0; guardarLuego(); }
+    const cambio = antes.key !== e.key || antes.sonando !== e.sonando || antes.activo !== e.activo || antes.aleatorio !== e.aleatorio || antes.repetir !== e.repetir || (antes.dormir === 0) !== (e.dormir === 0);
     if (cambio) {
-      if (st.tab === "canciones") $$(".fila").forEach((f) => {
+      if (st.tab !== "sumar") $$(".fila[data-key]").forEach((f) => {
         const on = e.activo && f.dataset.key === e.key;
-        if (on !== f.classList.contains("on") || on) {
+        if (on || f.classList.contains("on")) {
           const t = (st.pista || []).find((x) => x.key === f.dataset.key);
-          if (t) f.outerHTML = filaTema(t);
+          if (t) f.outerHTML = filaTema(t, f.dataset.ctx, +f.dataset.i, f.querySelector(".num") ? f.querySelector(".num").outerHTML : "", f.dataset.ctx === "top" ? plural(mem.plays[firma(t)] || 0, "vez", "veces") : "");
         }
       });
       if (st.tab === "sumar") $$(".cand").forEach((f) => {
         const t = (st.todos || []).find((x) => x.key === f.dataset.key);
         if (t) f.outerHTML = filaCand(t);
       });
-      $("#app").classList.toggle("con-mini", !!e.activo);
+      if (antes.activo !== e.activo && st.tab === "inicio") pintar();
+      $("#app").classList.toggle("con-mini", miniVisible());
       pintarMini();
       if (st.abierto) pintarSonando();
     } else tic();
@@ -569,11 +922,22 @@
     return (st.pista || []).find((x) => x.key === e.key) || (st.todos || []).find((x) => x.key === e.key) || { titulo: e.titulo, artista: e.artista, vol: e.vol, id: e.id };
   }
 
+  const ultimaTema = () => mem.ultima && st.pista ? deFirmas([mem.ultima.firma])[0] : null;
+  const miniVisible = () => st.permiso && (st.son.activo || !!ultimaTema());
+
   function pintarMini() {
     const m = $("#mini");
     const e = st.son;
-    if (!e.activo || !st.permiso) { m.hidden = true; return; }
+    if (!miniVisible()) { m.hidden = true; return; }
     m.hidden = false;
+    if (!e.activo) {
+      const u = ultimaTema();
+      m.innerHTML = `${arte(u)}<div class="info"><div class="t">${esc(u.titulo)}</div><div class="s">Seguir escuchando · ${dur(mem.ultima.pos)}</div></div>
+        <button class="b p" id="mAlt" aria-label="Reproducir">${IC.play}</button><i class="linea-t" style="width:${u.dur ? Math.min(100, mem.ultima.pos / u.dur * 100) : 0}%"></i>`;
+      $("#mAlt").onclick = (x) => { x.stopPropagation(); continuar(); };
+      m.onclick = continuar;
+      return;
+    }
     const t = temaDe(e);
     m.innerHTML = `${arte(t)}<div class="info"><div class="t">${esc(e.titulo)}</div><div class="s">${esc(e.artista || "Tu música")}</div></div>
       <button class="b p" id="mAlt" aria-label="${e.sonando ? "Pausa" : "Reproducir"}">${e.sonando ? IC.pausa : IC.play}</button>
@@ -599,12 +963,19 @@
     setTimeout(() => { if (!st.abierto) s.hidden = true; }, 330);
   }
 
+  function textoDormir(d) {
+    if (d === -1) return "Al terminar";
+    if (d > 0) return `${Math.max(1, Math.ceil(d / 60000))} min`;
+    return "Dormir";
+  }
+
   let arrastrando = false;
   function pintarSonando() {
     const e = st.son;
     const s = $("#sonando");
     if (!e.activo) { cerrarSonando(); return; }
     const t = temaDe(e);
+    const gusta = meGusta(t);
     const src = enTelefono && t.vol ? `/portada/${encodeURIComponent(t.vol)}/${t.id}.jpg` : "";
     s.classList.toggle("pausa", !e.sonando);
     s.innerHTML = `<div class="fondo" id="fondo"></div><div class="fondo-c"></div>
@@ -612,7 +983,8 @@
         <div class="centro">Sonando<span>${st.prueba ? "Escuchando antes de sumar" : `${e.lugar} de ${e.total}`}</span></div>
         <button class="icono" id="comp" aria-label="Compartir">${IC.compartir}</button></div>
       <div class="portada">${arte(t)}</div>
-      <h2>${esc(e.titulo)}</h2><div class="art">${esc(e.artista || "Tu música")}</div>
+      <div class="titulo-son"><div><h2>${esc(e.titulo)}</h2><div class="art">${esc(e.artista || "Tu música")}</div></div>
+        ${t.nombre && !st.prueba ? `<button class="corazon${gusta ? " on" : ""}" id="bGusta" aria-label="Me gusta">${IC.cora}</button>` : ""}</div>
       <div class="avance"><input type="range" id="barra" min="0" max="${Math.max(1, e.dur)}" value="${e.pos || 0}" step="250" aria-label="Avance"></div>
       <div class="tiempos"><span id="tPos">${dur(e.pos)}</span><span id="tDur">${dur(e.dur)}</span></div>
       <div class="mandos">
@@ -621,6 +993,10 @@
         <button class="grande" id="bAlt" aria-label="${e.sonando ? "Pausa" : "Reproducir"}">${e.cargando && e.sonando ? `<span class="girando"></span>` : e.sonando ? IC.pausa : IC.play}</button>
         <button id="bSig" aria-label="Siguiente">${IC.sig}</button>
         <button class="chico${e.repetir ? " on" : ""}" id="bRep" aria-label="Repetir">${IC.repetir}${e.repetir === 2 ? `<span class="uno">1</span>` : ""}</button>
+      </div>
+      <div class="pie-son">
+        <button class="enlace${e.dormir ? " on" : ""}" id="bDormir">${IC.luna}<span id="tDormir">${textoDormir(e.dormir)}</span></button>
+        <button class="enlace" id="bCola">${IC.cola}A continuación</button>
       </div>`;
     if (src) {
       const img = new Image();
@@ -632,16 +1008,58 @@
     }
     $("#bajar").onclick = cerrarSonando;
     $("#comp").onclick = () => { if (e.uri) N.compartir(e.uri, e.titulo); };
+    const bg = $("#bGusta");
+    if (bg) bg.onclick = () => { alternarGusta(t); bg.classList.toggle("on", meGusta(t)); };
     $("#bAlt").onclick = () => { N.alternar(); vibrar(10); };
     $("#bSig").onclick = () => { N.siguiente(); vibrar(8); };
     $("#bAnt").onclick = () => { N.anterior(); vibrar(8); };
-    $("#bMez").onclick = () => { N.aleatorio(!e.aleatorio); vibrar(8); toast(!e.aleatorio ? "Aleatorio activado" : "En orden"); };
+    $("#bMez").onclick = () => { N.aleatorio(!e.aleatorio); vibrar(8); toast(!e.aleatorio ? "Aleatorio activado" : "En orden"); if (mem.ultima) mem.ultima.mez = !e.aleatorio; };
     $("#bRep").onclick = () => { const r = ((e.repetir || 0) + 1) % 3; N.repetir(r); vibrar(8); toast(["Sin repetir", "Repetir todas", "Repetir esta canción"][r]); };
+    $("#bDormir").onclick = hojaDormir;
+    $("#bCola").onclick = verCola;
     const b = $("#barra");
     const pintarBarra = () => b.style.setProperty("--p", (b.value / b.max) * 100 + "%");
     pintarBarra();
     b.oninput = () => { arrastrando = true; $("#tPos").textContent = dur(+b.value); pintarBarra(); };
     b.onchange = () => { N.saltar(+b.value); arrastrando = false; setTimeout(leerEstado, 120); };
+  }
+
+  function verCola() {
+    const e = st.son;
+    let prox = [];
+    try { prox = JSON.parse(N.proximas()); } catch (x) {}
+    const t = temaDe(e);
+    const fila = (x, cls = "") => `<button class="cola-fila ${cls}" data-k="${esc(x.key)}">${arte(x)}<div class="info"><div class="t">${esc(x.titulo)}</div><div class="s">${esc(x.artista || "Tu música")} · ${dur(x.dur)}</div></div></button>`;
+    hoja(`<div class="asa"></div><h3>A continuación</h3>
+      <div class="etiq">Sonando ahora</div>${fila(Object.assign({}, t, { key: e.key, titulo: e.titulo, artista: e.artista, dur: e.dur }), "ahora")}
+      <div class="etiq">${prox.length ? `Después ${e.aleatorio ? "· en aleatorio" : ""}` : "No hay más en la cola"}</div>
+      <div id="prox">${prox.map((x) => fila(x)).join("")}</div>
+      <p class="sub" style="margin-top:14px">Para sumar una canción aquí, toca sus tres puntos y elige Reproducir a continuación.</p>`);
+    $("#prox").onclick = (ev) => {
+      const b = ev.target.closest("[data-k]");
+      if (!b) return;
+      N.irA(b.dataset.k);
+      cerrarHoja();
+      vibrar(8);
+    };
+  }
+
+  function hojaDormir() {
+    const d = st.son.dormir || 0;
+    const ops = [[15, "15 min"], [30, "30 min"], [45, "45 min"], [60, "1 hora"], [90, "1 h 30"], [-1, "Al terminar"]];
+    hoja(`<div class="asa"></div><h3>Temporizador para dormir</h3>
+      <p class="sub">${d ? (d === -1 ? "La música se pausa al terminar esta canción." : `La música se pausa en ${textoDormir(d)}.`) : "La música se pausa sola cuando pase el tiempo."}</p>
+      <div class="tiempos-d">${ops.map(([m, n]) => `<button data-m="${m}">${n}</button>`).join("")}</div>
+      ${d ? `<div class="botonera"><button class="btn linea ancho" id="apagar">Apagar el temporizador</button></div>` : ""}`);
+    $$(".tiempos-d button").forEach((b) => b.onclick = () => {
+      const m = +b.dataset.m;
+      N.temporizador(m > 0 ? m * 60000 : -1);
+      cerrarHoja();
+      toast(m > 0 ? `Se pausa en ${b.textContent}` : "Se pausa al terminar esta canción");
+      setTimeout(leerEstado, 150);
+    });
+    const ap = $("#apagar");
+    if (ap) ap.onclick = () => { N.temporizador(0); cerrarHoja(); toast("Temporizador apagado"); setTimeout(leerEstado, 150); };
   }
 
   /** Cada medio segundo se mueve la barra, sin repintar todo. */
@@ -654,6 +1072,7 @@
       if (b) { b.max = Math.max(1, e.dur); b.value = e.pos || 0; b.style.setProperty("--p", (e.dur ? (e.pos / e.dur) * 100 : 0) + "%"); }
       const tp = $("#tPos"); if (tp) tp.textContent = dur(e.pos);
       const td = $("#tDur"); if (td) td.textContent = dur(e.dur);
+      const tdo = $("#tDormir"); if (tdo) tdo.textContent = textoDormir(e.dormir);
     }
   }
   setInterval(() => { if (st.son.activo && st.son.sonando && !document.hidden) leerEstado(); }, 500);
@@ -665,12 +1084,13 @@
     $("#screen").scrollTop = 0;
     pintar();
   }
-  $$(".tab").forEach((b) => b.onclick = () => ir(b.dataset.tab));
+  $$(".tab").forEach((b) => b.onclick = () => { if (b.dataset.tab === st.tab && st.lista) st.lista = null; ir(b.dataset.tab); });
 
   window.__back = () => {
     if ($("#sheet").classList.contains("on")) { cerrarHoja(); return true; }
     if (st.abierto) { cerrarSonando(); return true; }
-    if (st.tab !== "canciones") { ir("canciones"); return true; }
+    if (st.lista) { const vino = st.lista === "recien"; st.lista = null; vino ? ir("inicio") : pintar(); return true; }
+    if (st.tab !== "inicio") { ir("inicio"); return true; }
     return false;
   };
 
@@ -741,7 +1161,7 @@
       compartir: (u, titulo) => window.__toast && window.__toast("En el teléfono se abre el menú para compartir “" + titulo + "”"),
       tocar: (json, i, pos, mez) => {
         const cola = JSON.parse(json);
-        son = { cola, orden: cola.map((_, k) => k), paso: i, pos: 0, sonando: true, aleatorio: !!mez, repetir: 0 };
+        son = { cola, orden: cola.map((_, k) => k), paso: i, pos: pos || 0, sonando: true, aleatorio: !!mez, repetir: 0, dormir: 0 };
         correr(); avisar();
       },
       alternar: () => { if (son) { son.sonando = !son.sonando; correr(); avisar(); } },
@@ -750,11 +1170,23 @@
       saltar: (ms) => { if (son) son.pos = ms; },
       aleatorio: (on) => { if (son) { son.aleatorio = on; avisar(); } },
       repetir: (r) => { if (son) { son.repetir = r; avisar(); } },
-      irA: () => {}, detener: () => { son = null; avisar(); },
+      irA: (k) => { if (son) { const p = son.orden.findIndex((x) => son.cola[x].key === k); if (p >= 0) { son.paso = p; son.pos = 0; son.sonando = true; correr(); avisar(); } } },
+      proximas: () => JSON.stringify(son ? son.orden.slice(son.paso + 1).map((x) => son.cola[x]) : []),
+      encolar: (json, despues) => {
+        const t = JSON.parse(json);
+        if (!son) { S.tocar(JSON.stringify([t]), 0, 0, false); return; }
+        let idx = son.cola.findIndex((x) => x.key === t.key);
+        if (idx < 0) { son.cola.push(t); idx = son.cola.length - 1; }
+        const q = son.orden.indexOf(idx); if (q >= 0) { if (q === son.paso) return; son.orden.splice(q, 1); if (q < son.paso) son.paso--; }
+        if (despues) son.orden.splice(son.paso + 1, 0, idx); else son.orden.push(idx);
+        avisar();
+      },
+      temporizador: (ms) => { if (son) { son.dormir = ms; avisar(); } },
+      detener: () => { son = null; avisar(); },
       estado: () => {
         if (!son) return JSON.stringify({ activo: false });
         const c = son.cola[son.orden[son.paso]];
-        return JSON.stringify({ activo: true, key: c.key, titulo: c.titulo, artista: c.artista, vol: c.vol, id: c.id, uri: c.uri, pos: son.pos, dur: c.dur, sonando: son.sonando, cargando: false, aleatorio: son.aleatorio, repetir: son.repetir, lugar: son.paso + 1, total: son.orden.length });
+        return JSON.stringify({ activo: true, key: c.key, titulo: c.titulo, artista: c.artista, vol: c.vol, id: c.id, uri: c.uri, pos: son.pos, dur: c.dur, sonando: son.sonando, cargando: false, aleatorio: son.aleatorio, repetir: son.repetir, lugar: son.paso + 1, total: son.orden.length, dormir: son.dormir > 0 ? Math.max(1, son.dormir) : son.dormir });
       },
       webReady: () => {}, irPantalla: () => "", checkUpdate: () => call("__onUpdate", JSON.stringify({ estado: "al_dia" })), installUpdate: () => {}, pendingApk: () => "", version: () => "vista previa", vibrate: () => {},
     };

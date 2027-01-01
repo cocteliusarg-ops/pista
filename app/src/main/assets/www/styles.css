@@ -52,13 +52,13 @@ svg { display: block; }
 .icono:active { background: var(--panel); }
 
 /* ---------- barra inferior ---------- */
-.tabs { position: absolute; left: 0; right: 0; bottom: 0; height: var(--pie); display: grid; grid-template-columns: 1fr 1fr; background: var(--negro-2); border-top: 1px solid var(--linea); z-index: 20; }
+.tabs { position: absolute; left: 0; right: 0; bottom: 0; height: var(--pie); display: grid; grid-template-columns: 1fr 1fr 1fr; background: var(--negro-2); border-top: 1px solid var(--linea); z-index: 20; }
 .tabs::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: calc(var(--mini) + 18px); background: linear-gradient(180deg, rgba(11,10,12,0), var(--negro) 75%); pointer-events: none; }
 .tab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--tenue); font-size: 12px; font-weight: 700; letter-spacing: .01em; }
 .tab svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .tab.on { color: var(--oro-claro); }
 .tab.on::before { content: ""; position: absolute; top: -1px; left: 50%; width: 34px; height: 3px; margin-left: -17px; border-radius: 0 0 3px 3px; background: var(--oro); }
-.globo { position: absolute; top: 8px; left: calc(50% + 7px); min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: var(--rojo); color: #fff; font: 700 11px/19px "Figtree"; text-align: center; box-shadow: 0 0 0 3px var(--negro-2); }
+.globo { position: absolute; top: 7px; left: calc(50% + 6px); min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: var(--rojo); color: #fff; font: 700 11px/19px "Figtree"; text-align: center; box-shadow: 0 0 0 3px var(--negro-2); }
 
 /* ---------- portadas ---------- */
 .arte { position: relative; flex: none; overflow: hidden; border-radius: 10px; background:
@@ -291,3 +291,90 @@ svg { display: block; }
 #app.con-accion .toast { bottom: calc(var(--pie) + var(--mini) + 86px); }
 
 .demo { margin: 0 18px 10px; padding: 8px 12px; border-radius: 12px; background: rgba(212,174,99,.08); color: var(--oro-claro); font-size: 12.5px; }
+
+/* ---------- inicio ---------- */
+.saludo { margin: 4px 18px 14px; font-family: "Archivo"; font-stretch: 108%; font-weight: 800; font-size: 27px; line-height: 1.1; }
+.seguir { margin: 0 18px 16px; padding: 14px; border-radius: 22px; display: flex; gap: 14px; align-items: center; position: relative; overflow: hidden;
+  background: linear-gradient(135deg, #3A1A16, #1C171E 70%); border: 1px solid rgba(212,174,99,.2); }
+.seguir .arte { width: 72px; height: 72px; border-radius: 14px; }
+.seguir .info { flex: 1; min-width: 0; }
+.seguir .e { font-size: 12px; font-weight: 800; color: var(--oro); margin-bottom: 3px; }
+.seguir .t { font-family: "Archivo"; font-weight: 800; font-size: 18px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seguir .s { color: var(--suave); font-size: 13px; margin-top: 2px; }
+.seguir .pr { height: 3px; border-radius: 2px; background: rgba(255,255,255,.12); margin-top: 9px; overflow: hidden; }
+.seguir .pr i { display: block; height: 100%; background: var(--oro); }
+.redondo { width: 50px; height: 50px; border-radius: 50%; flex: none; display: grid; place-items: center; background: linear-gradient(180deg, #E8C888, var(--oro)); box-shadow: 0 10px 22px -10px rgba(212,174,99,.8); }
+.redondo svg { width: 22px; height: 22px; fill: #1A1306; }
+.accesos { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 9px; margin: 0 18px 20px; }
+.acceso { display: flex; align-items: center; gap: 10px; height: 58px; border-radius: 12px; background: var(--panel); overflow: hidden; text-align: left; padding-right: 8px; }
+.acceso:active { background: var(--panel-2); }
+.acceso .arte, .acceso .ico { width: 58px; height: 58px; border-radius: 0; flex: none; }
+.acceso .ico { display: grid; place-items: center; }
+.acceso .ico svg { width: 24px; height: 24px; }
+.acceso b { font-size: 13.5px; line-height: 1.2; font-weight: 800; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ico.gusta { background: linear-gradient(135deg, #E0584C, #7A1E19); }
+.ico.gusta svg { fill: #fff; }
+.ico.mez { background: linear-gradient(135deg, #E4C27E, #8A6C34); }
+.ico.mez svg { fill: none; stroke: #1A1306; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ico.nueva { background: var(--panel-2); }
+.ico.nueva svg { fill: none; stroke: var(--oro-claro); stroke-width: 2; stroke-linecap: round; }
+.ico.recien { background: linear-gradient(135deg, #5A3C8A, #1E1A30); }
+.ico.recien svg { fill: none; stroke: #fff; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.seccion { margin: 6px 18px 10px; display: flex; align-items: baseline; justify-content: space-between; }
+.seccion h2 { font-family: "Archivo"; font-stretch: 105%; font-weight: 800; font-size: 20px; margin: 0; }
+.carrusel { display: flex; gap: 12px; overflow-x: auto; padding: 2px 18px 18px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.carrusel::-webkit-scrollbar { display: none; }
+.tarjeta { flex: none; width: 132px; scroll-snap-align: start; text-align: left; }
+.tarjeta .arte, .tarjeta .mosaico { width: 132px; height: 132px; border-radius: 14px; margin-bottom: 8px; }
+.tarjeta b { display: block; font-size: 14px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tarjeta span { display: block; color: var(--tenue); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ranking { padding: 0 10px 8px; }
+.ranking .fila .num { width: 22px; text-align: center; font: 700 15px "Mono"; color: var(--oro); flex: none; }
+.mosaico { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; overflow: hidden; border-radius: 10px; flex: none; background: var(--panel-2); }
+.mosaico .arte { width: 100% !important; height: 100% !important; border-radius: 0 !important; margin: 0 !important; }
+.mosaico .arte::after { width: 20%; height: 20%; }
+.mosaico.uno { display: block; }
+
+/* ---------- biblioteca ---------- */
+.chips { display: flex; gap: 8px; margin: 2px 18px 14px; overflow-x: auto; scrollbar-width: none; }
+.chip { height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid var(--linea); color: var(--suave); font-weight: 700; font-size: 14px; white-space: nowrap; }
+.chip.on { background: var(--oro); border-color: var(--oro); color: #1A1306; }
+.cab-lista { margin: 0 18px 16px; display: flex; gap: 16px; align-items: flex-end; }
+.cab-lista .mosaico, .cab-lista .portada-g { width: 132px; height: 132px; border-radius: 18px; box-shadow: 0 20px 40px -18px rgba(0,0,0,.9); }
+.portada-g { display: grid; place-items: center; flex: none; }
+.portada-g svg { width: 54px; height: 54px; fill: #fff; }
+.cab-lista .info { flex: 1; min-width: 0; }
+.cab-lista .e { font-size: 12px; font-weight: 800; color: var(--oro); }
+.cab-lista h1 { font-family: "Archivo"; font-stretch: 105%; font-weight: 800; font-size: 26px; line-height: 1.08; margin: 4px 0 6px; overflow-wrap: anywhere; }
+.cab-lista .s { color: var(--suave); font-size: 13.5px; }
+.botones-lista { display: flex; gap: 10px; margin: 0 18px 14px; align-items: center; }
+.botones-lista .btn { flex: 1; height: 46px; padding: 0 10px; }
+.botones-lista .icono { flex: none; border: 1px solid var(--linea); }
+.volver { display: inline-flex; align-items: center; gap: 4px; margin: 0 10px 8px; padding: 8px; color: var(--suave); font-weight: 700; font-size: 14px; }
+.volver svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fila .cora { width: 16px; height: 16px; fill: var(--rojo); vertical-align: -2px; margin-right: 4px; display: inline-block; }
+
+/* ---------- reproduciendo: extras ---------- */
+.titulo-son { display: flex; align-items: center; gap: 12px; }
+.titulo-son > div { flex: 1; min-width: 0; }
+.corazon { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; flex: none; color: var(--suave); }
+.corazon svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linejoin: round; }
+.corazon.on { color: var(--rojo); }
+.corazon.on svg { fill: var(--rojo); stroke: var(--rojo); }
+.corazon:active { transform: scale(.88); }
+.pie-son { justify-content: space-between !important; }
+.pie-son .enlace.on { color: var(--oro); }
+.cola-fila { display: flex; align-items: center; gap: 12px; padding: 7px 0; width: 100%; text-align: left; }
+.cola-fila .arte { width: 44px; height: 44px; }
+.cola-fila .info { flex: 1; min-width: 0; }
+.cola-fila .t { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cola-fila .s { color: var(--tenue); font-size: 12.5px; }
+.cola-fila.ahora .t { color: var(--oro-claro); }
+.etiq { font: 700 11px/1 "Mono"; letter-spacing: .12em; text-transform: uppercase; color: var(--tenue); margin: 14px 0 6px; }
+.tiempos-d { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+.tiempos-d button { height: 48px; border-radius: 14px; border: 1.5px solid var(--linea); font-weight: 800; }
+.tiempos-d button.on { border-color: var(--oro); color: var(--oro-claro); background: rgba(212,174,99,.08); }
+.campo { width: 100%; height: 50px; border-radius: 14px; border: 1.5px solid var(--linea); background: var(--panel); padding: 0 14px; font-size: 16px; outline: none; }
+.campo:focus { border-color: var(--oro); }
+.elegir { max-height: 46vh; overflow-y: auto; margin: 0 -8px; }
+.acceso .mosaico { width: 58px; height: 58px; border-radius: 0; }

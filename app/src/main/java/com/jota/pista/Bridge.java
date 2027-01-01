@@ -74,6 +74,16 @@ final class Bridge {
     @JavascriptInterface public void irA(String key) { Reproductor.comando(() -> Reproductor.vivo.irA(key == null ? "" : key)); }
     @JavascriptInterface public void detener() { Reproductor.comando(() -> Reproductor.vivo.cerrar()); }
     @JavascriptInterface public String estado() { return Reproductor.estado(); }
+    @JavascriptInterface public String proximas() { return Reproductor.proximas(); }
+    @JavascriptInterface
+    public void encolar(String tema, boolean despues) {
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(tema);
+            if (Reproductor.vivo == null) { JSONArray a = new JSONArray(); a.put(o); Reproductor.tocarCola(act, a, 0, 0, false); return; }
+            Reproductor.comando(() -> Reproductor.vivo.encolar(o, despues));
+        } catch (Exception ignored) {}
+    }
+    @JavascriptInterface public void temporizador(double ms) { Reproductor.comando(() -> Reproductor.vivo.temporizador((long) ms)); }
 
     // ---------- app ----------
 

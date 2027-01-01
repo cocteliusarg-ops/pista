@@ -155,20 +155,24 @@ public class Reproductor extends Service implements AudioManager.OnAudioFocusCha
 
     // ---------- la cola ----------
 
+    private static Tema leerTema(JSONObject o) {
+        if (o == null || Musica.uriSegura(o.optString("uri")) == null) return null;
+        Tema t = new Tema();
+        t.key = o.optString("key");
+        t.uri = o.optString("uri");
+        t.titulo = o.optString("titulo", "Canción");
+        t.artista = o.optString("artista", "");
+        t.vol = o.optString("vol");
+        t.id = o.optLong("id");
+        t.dur = o.optLong("dur");
+        return t;
+    }
+
     private void cargar(JSONArray temas, int inicio, long pos) {
         cola.clear();
         for (int i = 0; i < temas.length(); i++) {
-            JSONObject o = temas.optJSONObject(i);
-            if (o == null || Musica.uriSegura(o.optString("uri")) == null) continue;
-            Tema t = new Tema();
-            t.key = o.optString("key");
-            t.uri = o.optString("uri");
-            t.titulo = o.optString("titulo", "Canción");
-            t.artista = o.optString("artista", "");
-            t.vol = o.optString("vol");
-            t.id = o.optLong("id");
-            t.dur = o.optLong("dur");
-            cola.add(t);
+            Tema t = leerTema(temas.optJSONObject(i));
+            if (t != null) cola.add(t);
         }
         if (cola.isEmpty()) { cerrar(); return; }
         int ini = Math.max(0, Math.min(inicio, cola.size() - 1));
@@ -217,6 +221,15 @@ public class Reproductor extends Service implements AudioManager.OnAudioFocusCha
             actualizar();
         });
         mp.setOnCompletionListener(p -> {
+            if (dormirAlFinal) {
+                dormirAlFinal = false;
+                siguiente(false);
+                quieto = true;
+                sonando = false;
+                registrarRuido(false);
+                actualizar();
+                return;
+            }
             if (repetir == 2) { p.seekTo(0); p.start(); return; }
             siguiente(false);
         });
@@ -324,7 +337,62 @@ public class Reproductor extends Service implements AudioManager.OnAudioFocusCha
         }
     }
 
+    /** "despues" = suena a continuación; "final" = al final de la cola. */
+    void encolar(JSONObject o, boolean despues) {
+        Tema t = leerTema(o);
+        if (t == null) return;
+        if (actual() == null) {
+            JSONArray a = new JSONArray();
+            a.put(o);
+            cargar(a, 0, 0);
+            return;
+        }
+        int idx = -1;
+        for (int i = 0; i < cola.size(); i++) if (cola.get(i).key.equals(t.key)) { idx = i; break; }
+        if (idx < 0) { cola.add(t); idx = cola.size() - 1; }
+        if (idx == orden[paso]) return; // ya está sonando
+        List<Integer> l = new ArrayList<>();
+        for (int x : orden) l.add(x);
+        int quitado = l.indexOf(idx);
+        if (quitado >= 0) { l.remove(quitado); if (quitado < paso) paso--; }
+        if (despues) l.add(paso + 1, idx); else l.add(idx);
+        orden = new int[l.size()];
+        for (int i = 0; i < l.size(); i++) orden[i] = l.get(i);
+        avisar();
+    }
+
+    /** Lo que viene después de la canción actual (hasta 60). */
+    static String proximas() {
+        Reproductor r = vivo;
+        JSONArray a = new JSONArray();
+        if (r == null) return a.toString();
+        for (int p = r.paso + 1; p < r.orden.length && a.length() < 60; p++) {
+            Tema t = r.cola.get(r.orden[p]);
+            JSONObject o = new JSONObject();
+            try { o.put("key", t.key).put("titulo", t.titulo).put("artista", t.artista).put("vol", t.vol).put("id", t.id).put("dur", t.dur); } catch (Exception ignored) {}
+            a.put(o);
+        }
+        return a.toString();
+    }
+
+    // ---------- temporizador para dormir ----------
+
+    private long dormirAl = 0;         // hora en que se pausa, 0 = apagado
+    private boolean dormirAlFinal = false; // pausar al terminar la canción
+    private final Runnable dormir = () -> { dormirAl = 0; pausar(); };
+
+    /** ms > 0: pausa en ese tiempo; -1: al terminar la canción; 0: apagar. */
+    void temporizador(long ms) {
+        main.removeCallbacks(dormir);
+        dormirAl = 0;
+        dormirAlFinal = false;
+        if (ms > 0) { dormirAl = System.currentTimeMillis() + ms; main.postDelayed(dormir, ms); }
+        else if (ms < 0) dormirAlFinal = true;
+        avisar();
+    }
+
     void cerrar() {
+        main.removeCallbacks(dormir);
         pausar();
         soltar();
         stopForeground(STOP_FOREGROUND_REMOVE);
@@ -412,7 +480,8 @@ public class Reproductor extends Service implements AudioManager.OnAudioFocusCha
                     .put("vol", t.vol).put("id", t.id).put("uri", t.uri)
                     .put("pos", r.posicion()).put("dur", r.duracion()).put("sonando", r.sonando).put("cargando", !r.listo)
                     .put("aleatorio", r.aleatorio).put("repetir", r.repetir)
-                    .put("lugar", r.paso + 1).put("total", r.orden.length);
+                    .put("lugar", r.paso + 1).put("total", r.orden.length)
+                    .put("dormir", r.dormirAl > 0 ? Math.max(0, r.dormirAl - System.currentTimeMillis()) : r.dormirAlFinal ? -1 : 0);
         } catch (Exception ignored) {}
         return o.toString();
     }
