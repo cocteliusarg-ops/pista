@@ -27,6 +27,7 @@
     letras: guardado.letras || {},           // firma -> letra pegada
     edit: guardado.edit || {},               // firma -> {titulo, artista, pv}
     tiempos: guardado.tiempos || {},         // firma -> {n, t: [ms por línea]} marcados al sincronizar
+    artista: guardado.artista != null ? guardado.artista : "Jota", // nombre de artista para todas tus canciones
   };
   let guardarT = 0;
   function guardar() {
@@ -870,10 +871,13 @@
       t.tituloArchivo = t.tituloArchivo || t.titulo;
       t.artistaArchivo = t.artistaArchivo != null ? t.artistaArchivo : t.artista;
       t.titulo = c && c.titulo ? c.titulo : t.tituloArchivo;
-      t.artista = c && c.artista != null ? c.artista : t.artistaArchivo;
+      t.artista = c && c.artista != null ? c.artista : artistaBase(t);
       t.pv = c && c.pv ? c.pv : 0;
     }
   }
+
+  /** El artista que lleva una canción sin cambios propios: tu nombre si está en Project Sound. */
+  function artistaBase(t) { return t.enPista && mem.artista ? mem.artista : (t.artistaArchivo || ""); }
 
   /** Achica la foto a 800 px y la deja en JPEG. */
   function leerFoto(file) {
@@ -923,13 +927,13 @@
       catch (e) { toast("No pude abrir esa imagen"); }
     };
     const sf = $("#eSinFoto"); if (sf) sf.onclick = () => { quitarFoto = true; foto = null; $("#ePrev").innerHTML = vista(); };
-    const eo = $("#eOriginal"); if (eo) eo.onclick = () => { $("#eTitulo").value = t.tituloArchivo || t.titulo; $("#eArtista").value = t.artistaArchivo || ""; };
+    const eo = $("#eOriginal"); if (eo) eo.onclick = () => { $("#eTitulo").value = t.tituloArchivo || t.titulo; $("#eArtista").value = artistaBase(t); };
     $("#ok").onclick = () => {
       const titulo = $("#eTitulo").value.trim();
       const artista = $("#eArtista").value.trim();
       const n = Object.assign({}, c);
       if (titulo && titulo !== t.tituloArchivo) n.titulo = titulo; else delete n.titulo;
-      if (artista !== (t.artistaArchivo || "")) n.artista = artista; else delete n.artista;
+      if (artista !== artistaBase(t)) n.artista = artista; else delete n.artista;
       if (foto) {
         if (!N.guardarPortada(t.vol, t.id, foto)) { toast("No pude guardar la portada"); return; }
         n.pv = Date.now();
@@ -1126,8 +1130,16 @@
     hoja(`<div class="asa"></div><h3>Ajustes</h3>
       <div class="ajuste"><div class="e">Tu carpeta</div><p class="ruta">Música › Project Sound</p><p>En la app Archivos la encuentras como Music/Project Sound. Si copias ahí un MP3 a mano, también aparece en Mis canciones.</p></div>
       <div class="ajuste"><div class="e">Descartados</div><p>${nd ? plural(nd, "archivo que quitaste de la lista.", "archivos que quitaste de la lista.") : "No descartaste nada todavía."}</p>${nd ? `<button class="enlace" id="verD">Ver y recuperar</button>` : ""}</div>
+      <div class="ajuste"><div class="e">Nombre de artista</div><p>Sale en todas tus canciones, en la notificación y en el widget.</p><div class="fila-artista"><input class="campo" id="aArtista" maxlength="60" value="${esc(mem.artista)}" placeholder="Tu nombre de artista" autocomplete="off"><button class="btn oro" id="aGuardar">Guardar</button></div></div>
       <div class="ajuste"><div class="e">Versión</div><p>Project Sound ${esc(v)}</p><button class="enlace" id="act">Buscar actualizaciones</button></div>`);
     const vd = $("#verD"); if (vd) vd.onclick = verDescartados;
+    $("#aGuardar").onclick = () => {
+      mem.artista = $("#aArtista").value.trim().slice(0, 60);
+      guardar();
+      aplicarCambios(st.pista || []); aplicarCambios(st.todos || []);
+      try { const e = JSON.parse(N.estado() || "{}"); const t = e.key && (st.pista || []).find((x) => x.key === e.key); if (t) N.temaCambiado(t.key, t.titulo, t.artista); } catch (e) {}
+      cerrarHoja(); pintar(); toast(mem.artista ? "Tus canciones ahora dicen " + mem.artista : "Cada canción muestra el artista del archivo");
+    };
     $("#act").onclick = () => { st.buscandoAct = true; N.checkUpdate(); toast("Revisando…"); };
   }
   $("#btnAjustes").onclick = ajustes;

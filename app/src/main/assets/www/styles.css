@@ -547,3 +547,8 @@ textarea::placeholder { color: var(--tenue); }
 .sincronizando .l-linea.ahora { color: var(--blanco); background: rgba(210,58,48,.16); border-left-color: var(--rojo); border-radius: 0 8px 8px 0; }
 .sincronizando .l-linea.ya { color: rgba(243,223,174,.75); }
 .sincronizando #sMarcar { margin-top: 10px; height: 54px; font-size: 16px; }
+
+/* Nombre de artista en Ajustes */
+.fila-artista { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
+.fila-artista .campo { flex: 1; height: 46px; }
+.fila-artista .btn { flex: none; height: 46px; padding: 0 18px; }
