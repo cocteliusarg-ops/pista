@@ -533,3 +533,17 @@ h1, h2, h3, .saludo, .titular, .intro h1, .hero h1, .cab-lista h1, .sonando h2, 
 input[type=search]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
 .mini button.b.cora-m svg { width: 24px; height: 24px; fill: none; stroke: var(--blanco); stroke-width: 1.8; stroke-linejoin: round; }
 .mini button.b.cora-m.on svg { fill: var(--rojo); stroke: var(--rojo); }
+
+/* letra: que se lea cómoda, sin saltos de tamaño */
+textarea { font: inherit; color: var(--blanco); background: var(--panel); }
+textarea::placeholder { color: var(--tenue); }
+.area { color: var(--blanco); font-family: "Montserrat", sans-serif; font-size: 15px; }
+.l-linea, .l-linea.ahora { font-size: 20px; line-height: 1.45; }
+.l-linea { font-weight: 600; color: rgba(245,242,238,.38); margin-bottom: 12px; cursor: pointer; }
+.l-linea.ya { color: rgba(245,242,238,.58); }
+.l-linea.ahora { font-weight: 700; color: var(--oro-claro); }
+.letra-txt { padding: 10vh 0 30vh; scroll-behavior: smooth; }
+.letra-cab span { display: inline-flex; align-items: center; }
+.sincronizando .l-linea.ahora { color: var(--blanco); background: rgba(210,58,48,.16); border-left-color: var(--rojo); border-radius: 0 8px 8px 0; }
+.sincronizando .l-linea.ya { color: rgba(243,223,174,.75); }
+.sincronizando #sMarcar { margin-top: 10px; height: 54px; font-size: 16px; }

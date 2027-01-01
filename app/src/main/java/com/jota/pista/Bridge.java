@@ -109,6 +109,13 @@ final class Bridge {
         Reproductor.comando(() -> Reproductor.vivo.refrescarTema(key == null ? "" : key, titulo, artista));
     }
 
+    /** La letra que trae el MP3 (Suno la guarda dentro), o "" si no tiene. */
+    @JavascriptInterface
+    public String letraMp3(String uri) {
+        android.net.Uri u = Musica.uriSegura(uri);
+        return u == null ? "" : Letras.leer(act, u);
+    }
+
     @JavascriptInterface public void temporizador(double ms) { Reproductor.comando(() -> Reproductor.vivo.temporizador((long) ms)); }
 
     // ---------- app ----------

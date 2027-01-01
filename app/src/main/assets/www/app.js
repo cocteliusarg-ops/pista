@@ -26,6 +26,7 @@
     vista: guardado.vista || "canciones",
     letras: guardado.letras || {},           // firma -> letra pegada
     edit: guardado.edit || {},               // firma -> {titulo, artista, pv}
+    tiempos: guardado.tiempos || {},         // firma -> {n, t: [ms por línea]} marcados al sincronizar
   };
   let guardarT = 0;
   function guardar() {
@@ -344,7 +345,7 @@
       return `<div class="seccion"><h2>Explorar</h2></div><div class="explorar">${tiles.map(([a, n, d, bg]) => `<button data-accion="${a}" style="background:${bg}">${n}<small>${esc(d)}</small></button>`).join("")}</div>`;
     }
     const canc = (st.pista || []).filter((t) => sinTildes(t.titulo + " " + t.artista + " " + t.album).includes(q));
-    const porLetra = (st.pista || []).filter((t) => !canc.includes(t) && sinTildes(mem.letras[firma(t)]).includes(q));
+    const porLetra = (st.pista || []).filter((t) => !canc.includes(t) && sinTildes(mem.letras[firma(t)] || letrasMp3[firma(t)]).includes(q));
     const ls = mem.listas.filter((l) => sinTildes(l.nombre).includes(q));
     const todas = canc.concat(porLetra);
     st.ctx.busq = todas;
@@ -824,7 +825,7 @@
       <button class="menu-item" id="mCola">${IC.cola}Agregar a la cola</button>
       <button class="menu-item" id="mLista">${IC.aLista}Agregar a una lista</button>
       <button class="menu-item" id="mEditar">${IC.lapiz}Editar título y portada</button>
-      <button class="menu-item" id="mLetra">${IC.letra}${mem.letras[firma(t)] ? "Editar la letra" : "Agregar la letra"}</button>
+      <button class="menu-item" id="mLetra">${IC.letra}${letraDe(t) ? "Editar la letra" : "Agregar la letra"}</button>
       <button class="menu-item" id="mComp">${IC.compartir}Compartir</button>
       ${enLista ? `<button class="menu-item" id="mSacar">${IC.x}Quitar de esta lista</button>` : ""}
       <button class="menu-item peligro" id="mQuitar">${IC.basura}Quitar de Project Sound</button>`);
@@ -950,12 +951,12 @@
   function editarLetra(t) {
     const f = firma(t);
     hoja(`<div class="asa"></div><h3>Letra de “${esc(t.titulo)}”</h3>
-      <p class="sub">Pega la letra que te da Suno. Los títulos entre corchetes, como [Coro], se ven más chicos.</p>
-      <textarea class="campo area" id="tLetra" placeholder="Pega aquí la letra">${esc(mem.letras[f] || "")}</textarea>
+      <p class="sub">${!mem.letras[f] && letraDe(t) ? "Esta es la letra que trae el MP3. Puedes corregirla aquí." : "Pega la letra que te da Suno. Los títulos entre corchetes, como [Coro], se ven más chicos."}</p>
+      <textarea class="campo area" id="tLetra" placeholder="Pega aquí la letra">${esc(letraDe(t))}</textarea>
       <div class="botonera"><button class="btn oro ancho" id="ok">Guardar letra</button>
       ${mem.letras[f] ? `<button class="btn linea ancho" id="borrarL">Quitar la letra</button>` : `<button class="btn linea ancho" id="cancelar">Cancelar</button>`}</div>`);
     const c = $("#cancelar"); if (c) c.onclick = cerrarHoja;
-    const b = $("#borrarL"); if (b) b.onclick = () => { delete mem.letras[f]; guardar(); cerrarHoja(); toast("Letra quitada"); if (st.abierto) pintarSonando(); };
+    const b = $("#borrarL"); if (b) b.onclick = () => { delete mem.letras[f]; delete mem.tiempos[f]; guardar(); cerrarHoja(); toast("Letra quitada"); if (st.abierto) pintarSonando(); };
     $("#ok").onclick = () => {
       const v = $("#tLetra").value.replace(/\r/g, "").replace(/\n{3,}/g, "\n\n").trim();
       if (v) mem.letras[f] = v.slice(0, 20000); else delete mem.letras[f];
@@ -966,29 +967,144 @@
     };
   }
 
+  /** Separa la letra en partes: títulos [Coro], líneas y espacios. Entiende el formato LRC [01:23.45]. */
+  const letrasMp3 = {};
+  /** La letra pegada por ti o, si no hay, la que Suno guardó dentro del MP3. */
+  function letraDe(t) {
+    if (!t || !t.nombre) return "";
+    const f = firma(t);
+    if (mem.letras[f]) return mem.letras[f];
+    if (!(f in letrasMp3)) { try { letrasMp3[f] = N.letraMp3 ? (N.letraMp3(t.uri) || "") : ""; } catch (e) { letrasMp3[f] = ""; } }
+    return letrasMp3[f];
+  }
+
+  function partesLetra(texto) {
+    const out = [];
+    for (const l of String(texto || "").split("\n")) {
+      let s = l.trim();
+      let ms = null;
+      const lrc = /^\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]\s*/.exec(s);
+      if (lrc) {
+        ms = (+lrc[1] * 60 + +lrc[2]) * 1000 + (lrc[3] ? +lrc[3].padEnd(3, "0") : 0);
+        s = s.slice(lrc[0].length);
+      }
+      if (!s) { out.push({ tipo: "espacio" }); continue; }
+      if (/^\[.*\]$/.test(s)) { out.push({ tipo: "parte", txt: s.slice(1, -1) }); continue; }
+      out.push({ tipo: "linea", txt: s, ms });
+    }
+    return out;
+  }
+  const lineasDe = (texto) => partesLetra(texto).filter((p) => p.tipo === "linea");
+
+  /** Los tiempos de cada línea: marcados al sincronizar, los del formato LRC, o null si no hay. */
+  function tiemposDe(f, texto) {
+    const ls = lineasDe(texto);
+    const m = mem.tiempos[f];
+    if (m && m.n === ls.length && m.t.some((x) => x != null)) return rellenar(m.t);
+    if (ls.some((l) => l.ms != null)) return rellenar(ls.map((l) => l.ms));
+    return null;
+  }
+  /** Las líneas sin tiempo quedan repartidas entre las vecinas que sí tienen. */
+  function rellenar(t) {
+    const r = t.slice();
+    let ult = -1;
+    for (let i = 0; i <= r.length; i++) {
+      if (i < r.length && r[i] == null) continue;
+      if (ult >= 0 && i - ult > 1 && i < r.length) for (let k = ult + 1; k < i; k++) r[k] = r[ult] + (r[i] - r[ult]) * (k - ult) / (i - ult);
+      ult = i;
+    }
+    for (let i = 0; i < r.length; i++) if (r[i] == null) r[i] = i ? r[i - 1] + 2500 : 0;
+    return r;
+  }
+
   function htmlLetra(texto) {
-    return texto.split("\n").map((l) => {
-      const s = l.trim();
-      if (!s) return `<div class="l-espacio"></div>`;
-      if (/^\[.*\]$/.test(s)) return `<div class="l-parte">${esc(s.slice(1, -1))}</div>`;
-      return `<div class="l-linea">${esc(s)}</div>`;
+    let n = -1;
+    return partesLetra(texto).map((p) => {
+      if (p.tipo === "espacio") return `<div class="l-espacio"></div>`;
+      if (p.tipo === "parte") return `<div class="l-parte">${esc(p.txt)}</div>`;
+      n++;
+      return `<div class="l-linea" data-n="${n}">${esc(p.txt)}</div>`;
     }).join("");
   }
 
-  let letraTocada = 0;
+  /** Sin tiempos marcados: calcula dónde va según el largo de cada línea, un poco adelantada. */
+  function lineaEstimada(lineas, pos, durMs) {
+    const inicio = Math.min(12000, durMs * 0.06), fin = durMs * 0.93;
+    const pesos = lineas.map((l) => Math.max(8, l.textContent.length));
+    const total = pesos.reduce((a, b) => a + b, 0);
+    const p = (pos + 1500 - inicio) / Math.max(1, fin - inicio);
+    if (p <= 0) return 0;
+    let acum = 0;
+    for (let i = 0; i < pesos.length; i++) { acum += pesos[i] / total; if (p < acum) return i; }
+    return pesos.length - 1;
+  }
+
+  let letraTocada = 0, lineaAntes = -1;
   /** La letra avanza sola con la canción, salvo que la estés moviendo con el dedo. */
-  function seguirLetra() {
+  function seguirLetra(forzar) {
     const e = st.son;
     const box = $("#letraTxt");
-    if (!box || !e.dur || Date.now() - letraTocada < 5000) return;
+    if (!box || !e.dur || st.sync) return;
     const lineas = $$(".l-linea", box);
     if (!lineas.length) return;
-    const p = Math.max(0, Math.min(1, (e.pos - 4000) / Math.max(1, e.dur - 12000)));
-    const i = Math.min(lineas.length - 1, Math.floor(p * lineas.length));
-    lineas.forEach((l, k) => l.classList.toggle("ya", k < i));
-    lineas.forEach((l, k) => l.classList.toggle("ahora", k === i));
-    const objetivo = lineas[i].offsetTop - box.clientHeight * 0.38;
+    const t = temaDe(e);
+    const tiempos = t.nombre ? tiemposDe(firma(t), letraDe(t)) : null;
+    let i;
+    if (tiempos) { i = 0; for (let k = 0; k < tiempos.length; k++) if (tiempos[k] <= e.pos + 250) i = k; }
+    else i = lineaEstimada(lineas, e.pos, e.dur);
+    if (i === lineaAntes && !forzar) return;
+    lineaAntes = i;
+    lineas.forEach((l, k) => { l.classList.toggle("ya", k < i); l.classList.toggle("ahora", k === i); });
+    if (Date.now() - letraTocada < 4000) return;
+    const objetivo = lineas[i].offsetTop - box.clientHeight * 0.32;
     box.scrollTo({ top: Math.max(0, objetivo), behavior: "smooth" });
+  }
+
+  // ----- sincronizar tocando -----
+  function empezarSync(t) {
+    const f = firma(t);
+    const n = lineasDe(letraDe(t)).length;
+    if (!n) return;
+    st.sync = { f, t: new Array(n).fill(null), i: 0 };
+    N.saltar(0);
+    if (!st.son.sonando) N.alternar();
+    pintarSonando();
+    toast("Toca la letra cada vez que empiece una línea");
+  }
+  function marcarSync() {
+    const sy = st.sync;
+    if (!sy || sy.i >= sy.t.length) return;
+    sy.t[sy.i] = Math.max(0, (st.son.pos || 0) - 150);
+    sy.i++;
+    vibrar(10);
+    pintarSync();
+    if (sy.i >= sy.t.length) terminarSync(true);
+  }
+  function deshacerSync() {
+    const sy = st.sync;
+    if (!sy || !sy.i) return;
+    sy.i--;
+    sy.t[sy.i] = null;
+    pintarSync();
+  }
+  function terminarSync(guardarlo) {
+    const sy = st.sync;
+    st.sync = null;
+    if (guardarlo && sy && sy.i > 0) {
+      mem.tiempos[sy.f] = { n: sy.t.length, t: sy.t };
+      guardar();
+      toast(sy.i >= sy.t.length ? "Letra sincronizada" : `Guardé ${plural(sy.i, "línea", "líneas")}; el resto se reparte sola`);
+    }
+    lineaAntes = -1;
+    pintarSonando();
+  }
+  function pintarSync() {
+    const sy = st.sync, box = $("#letraTxt");
+    if (!sy || !box) return;
+    const lineas = $$(".l-linea", box);
+    lineas.forEach((l, k) => { l.classList.toggle("ya", k < sy.i); l.classList.toggle("ahora", k === sy.i); });
+    const c = $("#syncCuenta"); if (c) c.textContent = `${sy.i} de ${sy.t.length}`;
+    if (lineas[sy.i]) box.scrollTo({ top: Math.max(0, lineas[sy.i].offsetTop - box.clientHeight * 0.32), behavior: "smooth" });
   }
 
   // ---------- hojas ----------
@@ -1129,6 +1245,7 @@
     requestAnimationFrame(() => requestAnimationFrame(() => s.classList.add("on")));
   }
   function cerrarSonando() {
+    if (st.sync) terminarSync(true);
     st.abierto = false;
     const s = $("#sonando");
     s.classList.remove("on");
@@ -1147,16 +1264,23 @@
     const s = $("#sonando");
     if (!e.activo) { cerrarSonando(); return; }
     const t = temaDe(e);
+    if (st.sync && (!t.nombre || st.sync.f !== firma(t))) {
+      const sy = st.sync; st.sync = null;
+      if (sy.i > 0) { mem.tiempos[sy.f] = { n: sy.t.length, t: sy.t }; guardar(); }
+    }
     const gusta = meGusta(t);
     const src = urlPortada(t);
-    const letra = t.nombre ? mem.letras[firma(t)] : "";
+    const letra = letraDe(t);
     if (!letra) st.verLetra = false;
     s.classList.toggle("pausa", !e.sonando);
     s.innerHTML = `<div class="fondo" id="fondo"></div><div class="fondo-c"></div>
       <div class="cab"><button class="icono" id="bajar" aria-label="Cerrar">${IC.abajo}</button>
         <div class="centro">Reproduciendo<span>${st.prueba ? "Escuchando antes de sumar" : `De tu biblioteca · ${e.lugar} de ${e.total}`}</span></div>
         <button class="icono" id="comp" aria-label="Opciones">${IC.puntos.replace("<svg", '<svg style="fill:currentColor;stroke:none"')}</button></div>
-      ${st.verLetra ? `<div class="letra"><div class="letra-cab"><b>Letra</b><button class="enlace" id="lEditar">Editar</button></div><div class="letra-txt" id="letraTxt">${htmlLetra(letra)}</div></div>` : `<div class="portada">${arte(t)}</div>`}
+      ${st.verLetra ? `<div class="letra${st.sync ? " sincronizando" : ""}">${st.sync
+        ? `<div class="letra-cab"><b>Sincronizando · <span id="syncCuenta">${st.sync.i} de ${st.sync.t.length}</span></b><span><button class="enlace" id="sDesh">Deshacer</button><button class="enlace" id="sListo" style="margin-left:14px">Listo</button></span></div>`
+        : `<div class="letra-cab"><b>${tiemposDe(firma(t), letra) ? "Letra sincronizada" : "Letra"}</b><span><button class="enlace" id="lSync">Sincronizar</button><button class="enlace" id="lEditar" style="margin-left:14px">Editar</button></span></div>`}
+        <div class="letra-txt" id="letraTxt">${htmlLetra(letra)}</div>${st.sync ? `<button class="btn play ancho" id="sMarcar">Marcar línea</button>` : ""}</div>` : `<div class="portada">${arte(t)}</div>`}
       <div class="titulo-son"><div><h2>${esc(t.titulo || e.titulo)}</h2><div class="art">${esc((t.artista != null ? t.artista : e.artista) || "Tu música")}</div></div>
         ${t.nombre && !st.prueba ? `<button class="corazon${gusta ? " on" : ""}" id="bGusta" aria-label="Me gusta">${IC.cora}</button>` : ""}</div>
       <div class="avance"><input type="range" id="barra" min="0" max="${Math.max(1, e.dur)}" value="${e.pos || 0}" step="250" aria-label="Avance"></div>
@@ -1195,8 +1319,22 @@
     const bl = $("#bLetra");
     if (bl) bl.onclick = () => { if (!letra) { editarLetra(t); return; } st.verLetra = !st.verLetra; pintarSonando(); };
     const le = $("#lEditar"); if (le) le.onclick = () => editarLetra(t);
+    const ls = $("#lSync"); if (ls) ls.onclick = () => empezarSync(t);
+    const sm = $("#sMarcar"); if (sm) sm.onclick = marcarSync;
+    const sd = $("#sDesh"); if (sd) sd.onclick = deshacerSync;
+    const sl = $("#sListo"); if (sl) sl.onclick = () => terminarSync(true);
     const lt = $("#letraTxt");
-    if (lt) { const toco = () => { letraTocada = Date.now(); }; lt.addEventListener("touchstart", toco, { passive: true }); lt.addEventListener("wheel", toco, { passive: true }); letraTocada = 0; setTimeout(seguirLetra, 60); }
+    if (lt) {
+      if (st.sync) { lt.onclick = marcarSync; setTimeout(pintarSync, 60); }
+      else {
+        const toco = () => { letraTocada = Date.now(); };
+        lt.addEventListener("touchstart", toco, { passive: true }); lt.addEventListener("wheel", toco, { passive: true });
+        letraTocada = 0; lineaAntes = -1; setTimeout(() => seguirLetra(true), 60);
+        // con la letra sincronizada, tocar una línea lleva la canción a ese momento
+        const tiempos = tiemposDe(firma(t), letra);
+        if (tiempos) lt.onclick = (ev) => { const l = ev.target.closest(".l-linea"); if (!l) return; N.saltar(tiempos[+l.dataset.n] || 0); letraTocada = 0; setTimeout(leerEstado, 120); };
+      }
+    }
     $("#bCola").onclick = verCola;
     const b = $("#barra");
     const pintarBarra = () => b.style.setProperty("--p", (b.value / b.max) * 100 + "%");
@@ -1380,6 +1518,7 @@
         const c = son.cola[son.orden[son.paso]];
         return JSON.stringify({ activo: true, key: c.key, titulo: c.titulo, artista: c.artista, vol: c.vol, id: c.id, uri: c.uri, pos: son.pos, dur: c.dur, sonando: son.sonando, cargando: false, aleatorio: son.aleatorio, repetir: son.repetir, lugar: son.paso + 1, total: son.orden.length, dormir: son.dormir > 0 ? Math.max(1, son.dormir) : son.dormir });
       },
+      letraMp3: (u) => /\/10[35]$/.test(u) ? "[Verso 1]\nEsta letra viene dentro del MP3\ncomo la guarda Suno al descargar\n\n[Coro]\nY se lee sola mientras suena\nlínea por línea hasta el final" : "",
       guardarPortada: () => true, quitarPortada: () => {}, temaCambiado: () => {},
       webReady: () => {}, irPantalla: () => "", checkUpdate: () => call("__onUpdate", JSON.stringify({ estado: "al_dia" })), installUpdate: () => {}, pendingApk: () => "", version: () => "vista previa", vibrate: () => {},
     };
