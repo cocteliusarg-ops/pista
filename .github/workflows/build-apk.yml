@@ -3,6 +3,7 @@ name: Armar y publicar Project Sound
 on:
   push:
     branches: [main]
+    paths-ignore: ['.github/workflows/modelo-voz.yml']
   workflow_dispatch:
 
 permissions:

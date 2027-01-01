@@ -1,0 +1,47 @@
+name: Publicar el modelo de voz
+
+# Deja en un release aparte (modelo-voz) los archivos del reconocedor que la app baja una sola vez.
+# Modelo: NVIDIA Parakeet TDT 0.6B v3 (licencia CC-BY-4.0), en ONNX int8 preparado por sherpa-onnx.
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/modelo-voz.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  modelo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Bajar el modelo
+        run: |
+          P=sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8
+          curl -sSfL -o m.tar.bz2 "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/$P.tar.bz2"
+          tar xjf m.tar.bz2
+          mkdir salida
+          for f in encoder.int8.onnx encoder.int8.weights decoder.int8.onnx joiner.int8.onnx tokens.txt; do cp "$P/$f" salida/; done
+          python3 - <<'PY'
+          import hashlib, json, os
+          d = "salida"; arch = []
+          for f in sorted(os.listdir(d)):
+              h = hashlib.sha256()
+              with open(os.path.join(d, f), "rb") as fh:
+                  for b in iter(lambda: fh.read(1 << 20), b""): h.update(b)
+              arch.append({"nombre": f, "bytes": os.path.getsize(os.path.join(d, f)), "sha256": h.hexdigest()})
+          json.dump({"version": 1, "modelo": "parakeet-tdt-0.6b-v3-int8", "archivos": arch}, open(os.path.join(d, "modelo.json"), "w"), indent=1)
+          print(open(os.path.join(d, "modelo.json")).read())
+          PY
+          ls -la salida
+
+      - name: Publicar en el release modelo-voz
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete modelo-voz -y --cleanup-tag || true
+          gh release create modelo-voz salida/* --prerelease --latest=false \
+            --title "Modelo de voz para sincronizar letras" \
+            --notes "Archivos que Project Sound baja una sola vez para escuchar tus canciones en el teléfono. Modelo NVIDIA Parakeet TDT 0.6B v3 (CC-BY-4.0, https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3), en ONNX int8 de sherpa-onnx (Apache-2.0)."
