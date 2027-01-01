@@ -1,0 +1,55 @@
+plugins {
+    id 'com.android.application'
+}
+
+def run = (System.getenv("GITHUB_RUN_NUMBER") ?: "1") as Integer
+
+android {
+    namespace 'com.jota.pista'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.jota.pista'
+        minSdk 30
+        targetSdk 35
+        versionCode run
+        versionName "1.0." + run
+    }
+
+    // Firma fija: la llave vive cifrada en llaves/ y su clave en el secreto FIRMA_CLAVE de GitHub.
+    // Así cada versión se instala encima de la anterior sin borrar tus datos.
+    def ks = System.getenv("FIRMA_KEYSTORE")
+    def pw = System.getenv("FIRMA_PASE")
+    signingConfigs {
+        if (ks && pw) {
+            fija {
+                storeFile file(ks)
+                storePassword pw
+                keyAlias 'pista'
+                keyPassword pw
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (ks && pw) signingConfig signingConfigs.fija
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+        encoding 'UTF-8'
+    }
+
+    androidResources {
+        ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~'
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
