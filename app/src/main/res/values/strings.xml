@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Pista</string>
+    <string name="widget_nombre">Pista sonando</string>
+    <string name="widget_desc">La canción que suena, con pausa y siguiente</string>
 </resources>

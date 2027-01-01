@@ -44,6 +44,8 @@ public class MainActivity extends Activity {
     volatile String irA = "";
     private volatile boolean webOk = false;
     private String borrando = "";
+    static final int REQ_FOTO = 31;
+    private android.webkit.ValueCallback<Uri[]> elegir;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -73,7 +75,7 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);
-        s.setAllowContentAccess(false);
+        s.setAllowContentAccess(true); // para leer la foto de portada que elijas en la galería
         s.setGeolocationEnabled(false);
         s.setSaveFormData(false);
         s.setTextZoom(100);
@@ -88,6 +90,21 @@ public class MainActivity extends Activity {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
                 return serve(req.getUrl());
+            }
+        });
+        web.setWebChromeClient(new android.webkit.WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView v, android.webkit.ValueCallback<Uri[]> cb, FileChooserParams params) {
+                if (elegir != null) elegir.onReceiveValue(null);
+                elegir = cb;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+                try {
+                    startActivityForResult(Intent.createChooser(i, "Elegir una portada"), REQ_FOTO);
+                } catch (Exception e) {
+                    elegir = null;
+                    return false;
+                }
+                return true;
             }
         });
         web.addJavascriptInterface(new Bridge(this), "PistaNativo");
@@ -105,7 +122,7 @@ public class MainActivity extends Activity {
 
     private void leerIr(Intent i) {
         String t = i == null ? null : i.getStringExtra("ir");
-        if ("sonando".equals(t)) irA = t;
+        if ("sonando".equals(t) || "continuar".equals(t)) irA = t;
     }
 
     // ---------- permiso para ver tu música ----------
@@ -193,6 +210,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == REQ_FOTO && elegir != null) {
+            Uri u = res == RESULT_OK && data != null ? data.getData() : null;
+            elegir.onReceiveValue(u == null ? null : new Uri[]{u});
+            elegir = null;
+            return;
+        }
         if (req == REQ_BORRAR) {
             String m = borrando;
             borrando = "";

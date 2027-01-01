@@ -83,6 +83,32 @@ final class Bridge {
             Reproductor.comando(() -> Reproductor.vivo.encolar(o, despues));
         } catch (Exception ignored) {}
     }
+    private static boolean volOk(String v) { return v != null && v.matches("[a-z0-9_\\-]{1,40}"); }
+
+    /** Recibe data:image/jpeg;base64,... y lo guarda como portada de esa canción. */
+    @JavascriptInterface
+    public boolean guardarPortada(String vol, double id, String dataUrl) {
+        if (!volOk(vol) || dataUrl == null || !dataUrl.startsWith("data:image/jpeg;base64,") || dataUrl.length() > 6_000_000) return false;
+        try {
+            byte[] b = android.util.Base64.decode(dataUrl.substring(23), android.util.Base64.DEFAULT);
+            boolean ok = Musica.guardarPropia(act, vol, (long) id, b);
+            return ok;
+        } catch (Exception e) { return false; }
+    }
+
+    @JavascriptInterface
+    public void quitarPortada(String vol, double id) {
+        if (!volOk(vol)) return;
+        //noinspection ResultOfMethodCallIgnored
+        Musica.propia(act, vol, (long) id).delete();
+    }
+
+    /** Avisa al reproductor que cambió el nombre o la portada de una canción. */
+    @JavascriptInterface
+    public void temaCambiado(String key, String titulo, String artista) {
+        Reproductor.comando(() -> Reproductor.vivo.refrescarTema(key == null ? "" : key, titulo, artista));
+    }
+
     @JavascriptInterface public void temporizador(double ms) { Reproductor.comando(() -> Reproductor.vivo.temporizador((long) ms)); }
 
     // ---------- app ----------

@@ -24,6 +24,8 @@
     recientes: guardado.recientes || [],     // [firma], la más nueva primero
     ultima: guardado.ultima || null,         // {cola: [firma], firma, pos, mez}
     vista: guardado.vista || "canciones",
+    letras: guardado.letras || {},           // firma -> letra pegada
+    edit: guardado.edit || {},               // firma -> {titulo, artista, pv}
   };
   let guardarT = 0;
   function guardar() {
@@ -81,9 +83,11 @@
     const paleta = [[2, 320], [18, 350], [38, 12], [350, 270], [8, 30], [330, 20], [45, 355]];
     return paleta[h % paleta.length];
   }
+  const simPortadas = {}; // solo para la vista previa en el navegador
+  const urlPortada = (t) => t.sinPropia ? "" : !enTelefono ? (simPortadas[t.key] || "") : t.vol && t.id != null ? `/portada/${encodeURIComponent(t.vol)}/${t.id}.jpg${t.pv ? "?v=" + t.pv : ""}` : "";
   function arte(t, cls = "") {
-    const [a, b] = tono(t.titulo || t.nombre || "x");
-    const src = t.vol && t.id != null ? (enTelefono ? `/portada/${encodeURIComponent(t.vol)}/${t.id}.jpg` : "") : "";
+    const [a, b] = tono(t.tituloArchivo || t.titulo || t.nombre || "x");
+    const src = urlPortada(t);
     return `<div class="arte ${cls}" style="--h1:${a};--h2:${b}">${src ? `<img loading="lazy" alt="" src="${src}">` : ""}</div>`;
   }
   // las portadas que no existen se quedan con el disco de colores
@@ -125,6 +129,7 @@
     despues: `<svg viewBox="0 0 24 24"><path d="M4 12h9M4 17h9M4 7h6"/><path d="M15 4.5v6l5-3z"/></svg>`,
     aLista: `<svg viewBox="0 0 24 24"><path d="M4 6h11M4 11h11M4 16h7"/><path d="M17.5 13v7M14 16.5h7"/></svg>`,
     lapiz: `<svg viewBox="0 0 24 24"><path d="M4.5 19.5l1-4L15.8 5.2a2 2 0 0 1 2.9 0l.1.1a2 2 0 0 1 0 2.9L8.5 18.5z"/></svg>`,
+    letra: `<svg viewBox="0 0 24 24"><path d="M5 6h14M5 10.5h14M5 15h8"/><circle cx="17" cy="17.5" r="2.2"/><path d="M19.2 17.5V11"/></svg>`,
     reloj: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg>`,
     flecha: `<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`,
   };
@@ -163,6 +168,7 @@
   window.__onLista = (cual, txt) => {
     let l = [];
     try { l = JSON.parse(txt); } catch (e) {}
+    aplicarCambios(l);
     if (cual === "pista") st.pista = l;
     else { st.todos = l; st.buscandoTodos = false; }
     if (st.todos && st.pista) marcarPorDefecto();
@@ -785,6 +791,8 @@
       <button class="menu-item" id="mDespues">${IC.despues}Reproducir a continuación</button>
       <button class="menu-item" id="mCola">${IC.cola}Agregar a la cola</button>
       <button class="menu-item" id="mLista">${IC.aLista}Agregar a una lista</button>
+      <button class="menu-item" id="mEditar">${IC.lapiz}Editar título y portada</button>
+      <button class="menu-item" id="mLetra">${IC.letra}${mem.letras[firma(t)] ? "Editar la letra" : "Agregar la letra"}</button>
       <button class="menu-item" id="mComp">${IC.compartir}Compartir</button>
       ${enLista ? `<button class="menu-item" id="mSacar">${IC.x}Quitar de esta lista</button>` : ""}
       <button class="menu-item peligro" id="mQuitar">${IC.basura}Quitar de Pista</button>`);
@@ -793,6 +801,8 @@
     $("#mCola").onclick = () => { cerrarHoja(); encolar(t, false); };
     $("#mLista").onclick = () => elegirLista(t);
     $("#mComp").onclick = () => { cerrarHoja(); N.compartir(t.uri, t.titulo); };
+    $("#mEditar").onclick = () => editarTema(t);
+    $("#mLetra").onclick = () => editarLetra(t);
     if (enLista) $("#mSacar").onclick = () => {
       const f = firma(t);
       const i = enLista.temas.indexOf(f);
@@ -818,6 +828,135 @@
     vibrar(10);
     toast(despues ? "Suena a continuación" : "Agregada a la cola");
     setTimeout(leerEstado, 200);
+  }
+
+  // ---------- editar título y portada ----------
+  function aplicarCambios(l) {
+    for (const t of l) {
+      const c = mem.edit[firma(t)];
+      t.tituloArchivo = t.tituloArchivo || t.titulo;
+      t.artistaArchivo = t.artistaArchivo != null ? t.artistaArchivo : t.artista;
+      t.titulo = c && c.titulo ? c.titulo : t.tituloArchivo;
+      t.artista = c && c.artista != null ? c.artista : t.artistaArchivo;
+      t.pv = c && c.pv ? c.pv : 0;
+    }
+  }
+
+  /** Achica la foto a 800 px y la deja en JPEG. */
+  function leerFoto(file) {
+    return new Promise((ok, mal) => {
+      const r = new FileReader();
+      r.onerror = mal;
+      r.onload = () => {
+        const img = new Image();
+        img.onerror = mal;
+        img.onload = () => {
+          const lado = Math.min(img.width, img.height);
+          const k = Math.min(1, 800 / lado);
+          const c = document.createElement("canvas");
+          c.width = c.height = Math.round(lado * k);
+          const g = c.getContext("2d");
+          // recorte cuadrado al centro
+          g.drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, c.width, c.height);
+          ok(c.toDataURL("image/jpeg", 0.88));
+        };
+        img.src = r.result;
+      };
+      r.readAsDataURL(file);
+    });
+  }
+
+  function editarTema(t) {
+    const f = firma(t);
+    const c = mem.edit[f] || {};
+    let foto = null, quitarFoto = false;
+    const vista = () => foto ? `<div class="arte" style="--h1:0;--h2:0"><img class="ok" alt="" src="${foto}"></div>` : quitarFoto ? arte(Object.assign({}, t, { pv: 0, sinPropia: true })) : arte(t);
+    hoja(`<div class="asa"></div><h3>Editar canción</h3>
+      <p class="sub">Los cambios se ven en Pista, en la notificación y en el widget. El archivo MP3 no se toca.</p>
+      <div class="editar-portada"><div id="ePrev">${vista()}</div>
+        <div><button class="btn linea" id="eFoto">${IC.lapiz}Cambiar portada</button>
+        ${c.pv ? `<button class="enlace" id="eSinFoto" style="display:block;margin-top:8px">Usar la portada del MP3</button>` : ""}
+        <input type="file" id="eArchivo" accept="image/*" hidden></div></div>
+      <label class="lbl">Título</label><input class="campo" id="eTitulo" maxlength="80" value="${esc(t.titulo)}" autocomplete="off">
+      <label class="lbl">Artista</label><input class="campo" id="eArtista" maxlength="60" value="${esc(t.artista)}" placeholder="Tu nombre de artista" autocomplete="off">
+      ${c.titulo || c.artista != null ? `<button class="enlace" id="eOriginal" style="margin-top:10px">Volver a lo que dice el archivo</button>` : ""}
+      <div class="botonera"><button class="btn oro ancho" id="ok">Guardar</button><button class="btn linea ancho" id="cancelar">Cancelar</button></div>`);
+    $("#cancelar").onclick = cerrarHoja;
+    $("#eFoto").onclick = () => $("#eArchivo").click();
+    $("#eArchivo").onchange = async (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      try { foto = await leerFoto(file); quitarFoto = false; $("#ePrev").innerHTML = vista(); }
+      catch (e) { toast("No pude abrir esa imagen"); }
+    };
+    const sf = $("#eSinFoto"); if (sf) sf.onclick = () => { quitarFoto = true; foto = null; $("#ePrev").innerHTML = vista(); };
+    const eo = $("#eOriginal"); if (eo) eo.onclick = () => { $("#eTitulo").value = t.tituloArchivo || t.titulo; $("#eArtista").value = t.artistaArchivo || ""; };
+    $("#ok").onclick = () => {
+      const titulo = $("#eTitulo").value.trim();
+      const artista = $("#eArtista").value.trim();
+      const n = Object.assign({}, c);
+      if (titulo && titulo !== t.tituloArchivo) n.titulo = titulo; else delete n.titulo;
+      if (artista !== (t.artistaArchivo || "")) n.artista = artista; else delete n.artista;
+      if (foto) {
+        if (!N.guardarPortada(t.vol, t.id, foto)) { toast("No pude guardar la portada"); return; }
+        n.pv = Date.now();
+        if (!enTelefono) simPortadas[t.key] = foto;
+      } else if (quitarFoto) { N.quitarPortada(t.vol, t.id); delete n.pv; delete simPortadas[t.key]; }
+      if (Object.keys(n).length) mem.edit[f] = n; else delete mem.edit[f];
+      guardar();
+      aplicarCambios(st.pista || []);
+      aplicarCambios(st.todos || []);
+      try { N.temaCambiado(t.key, t.titulo, t.artista); } catch (e) {}
+      cerrarHoja();
+      toast("Cambios guardados");
+      pintar();
+      if (st.abierto) pintarSonando();
+    };
+  }
+
+  // ---------- letras ----------
+  function editarLetra(t) {
+    const f = firma(t);
+    hoja(`<div class="asa"></div><h3>Letra de “${esc(t.titulo)}”</h3>
+      <p class="sub">Pega la letra que te da Suno. Los títulos entre corchetes, como [Coro], se ven más chicos.</p>
+      <textarea class="campo area" id="tLetra" placeholder="Pega aquí la letra">${esc(mem.letras[f] || "")}</textarea>
+      <div class="botonera"><button class="btn oro ancho" id="ok">Guardar letra</button>
+      ${mem.letras[f] ? `<button class="btn linea ancho" id="borrarL">Quitar la letra</button>` : `<button class="btn linea ancho" id="cancelar">Cancelar</button>`}</div>`);
+    const c = $("#cancelar"); if (c) c.onclick = cerrarHoja;
+    const b = $("#borrarL"); if (b) b.onclick = () => { delete mem.letras[f]; guardar(); cerrarHoja(); toast("Letra quitada"); if (st.abierto) pintarSonando(); };
+    $("#ok").onclick = () => {
+      const v = $("#tLetra").value.replace(/\r/g, "").replace(/\n{3,}/g, "\n\n").trim();
+      if (v) mem.letras[f] = v.slice(0, 20000); else delete mem.letras[f];
+      guardar();
+      cerrarHoja();
+      toast(v ? "Letra guardada" : "Letra quitada");
+      if (st.abierto) { st.verLetra = !!v; pintarSonando(); }
+    };
+  }
+
+  function htmlLetra(texto) {
+    return texto.split("\n").map((l) => {
+      const s = l.trim();
+      if (!s) return `<div class="l-espacio"></div>`;
+      if (/^\[.*\]$/.test(s)) return `<div class="l-parte">${esc(s.slice(1, -1))}</div>`;
+      return `<div class="l-linea">${esc(s)}</div>`;
+    }).join("");
+  }
+
+  let letraTocada = 0;
+  /** La letra avanza sola con la canción, salvo que la estés moviendo con el dedo. */
+  function seguirLetra() {
+    const e = st.son;
+    const box = $("#letraTxt");
+    if (!box || !e.dur || Date.now() - letraTocada < 5000) return;
+    const lineas = $$(".l-linea", box);
+    if (!lineas.length) return;
+    const p = Math.max(0, Math.min(1, (e.pos - 4000) / Math.max(1, e.dur - 12000)));
+    const i = Math.min(lineas.length - 1, Math.floor(p * lineas.length));
+    lineas.forEach((l, k) => l.classList.toggle("ya", k < i));
+    lineas.forEach((l, k) => l.classList.toggle("ahora", k === i));
+    const objetivo = lineas[i].offsetTop - box.clientHeight * 0.38;
+    box.scrollTo({ top: Math.max(0, objetivo), behavior: "smooth" });
   }
 
   // ---------- hojas ----------
@@ -939,7 +1078,7 @@
       return;
     }
     const t = temaDe(e);
-    m.innerHTML = `${arte(t)}<div class="info"><div class="t">${esc(e.titulo)}</div><div class="s">${esc(e.artista || "Tu música")}</div></div>
+    m.innerHTML = `${arte(t)}<div class="info"><div class="t">${esc(t.titulo || e.titulo)}</div><div class="s">${esc((t.artista != null ? t.artista : e.artista) || "Tu música")}</div></div>
       <button class="b p" id="mAlt" aria-label="${e.sonando ? "Pausa" : "Reproducir"}">${e.sonando ? IC.pausa : IC.play}</button>
       <button class="b" id="mSig" aria-label="Siguiente">${IC.sig}</button><i class="linea-t" id="mLinea"></i>`;
     $("#mAlt").onclick = (x) => { x.stopPropagation(); N.alternar(); vibrar(8); };
@@ -976,14 +1115,16 @@
     if (!e.activo) { cerrarSonando(); return; }
     const t = temaDe(e);
     const gusta = meGusta(t);
-    const src = enTelefono && t.vol ? `/portada/${encodeURIComponent(t.vol)}/${t.id}.jpg` : "";
+    const src = urlPortada(t);
+    const letra = t.nombre ? mem.letras[firma(t)] : "";
+    if (!letra) st.verLetra = false;
     s.classList.toggle("pausa", !e.sonando);
     s.innerHTML = `<div class="fondo" id="fondo"></div><div class="fondo-c"></div>
       <div class="cab"><button class="icono" id="bajar" aria-label="Cerrar">${IC.abajo}</button>
         <div class="centro">Sonando<span>${st.prueba ? "Escuchando antes de sumar" : `${e.lugar} de ${e.total}`}</span></div>
         <button class="icono" id="comp" aria-label="Compartir">${IC.compartir}</button></div>
-      <div class="portada">${arte(t)}</div>
-      <div class="titulo-son"><div><h2>${esc(e.titulo)}</h2><div class="art">${esc(e.artista || "Tu música")}</div></div>
+      ${st.verLetra ? `<div class="letra"><div class="letra-cab"><b>Letra</b><button class="enlace" id="lEditar">Editar</button></div><div class="letra-txt" id="letraTxt">${htmlLetra(letra)}</div></div>` : `<div class="portada">${arte(t)}</div>`}
+      <div class="titulo-son"><div><h2>${esc(t.titulo || e.titulo)}</h2><div class="art">${esc((t.artista != null ? t.artista : e.artista) || "Tu música")}</div></div>
         ${t.nombre && !st.prueba ? `<button class="corazon${gusta ? " on" : ""}" id="bGusta" aria-label="Me gusta">${IC.cora}</button>` : ""}</div>
       <div class="avance"><input type="range" id="barra" min="0" max="${Math.max(1, e.dur)}" value="${e.pos || 0}" step="250" aria-label="Avance"></div>
       <div class="tiempos"><span id="tPos">${dur(e.pos)}</span><span id="tDur">${dur(e.dur)}</span></div>
@@ -996,8 +1137,10 @@
       </div>
       <div class="pie-son">
         <button class="enlace${e.dormir ? " on" : ""}" id="bDormir">${IC.luna}<span id="tDormir">${textoDormir(e.dormir)}</span></button>
+        ${t.nombre && !st.prueba ? `<button class="enlace${st.verLetra ? " on" : ""}" id="bLetra">${IC.letra}Letra</button>` : ""}
         <button class="enlace" id="bCola">${IC.cola}A continuación</button>
-      </div>`;
+      </div>
+`;
     if (src) {
       const img = new Image();
       img.onload = () => { const f = $("#fondo"); if (f) f.style.backgroundImage = `url("${src}")`; };
@@ -1016,6 +1159,11 @@
     $("#bMez").onclick = () => { N.aleatorio(!e.aleatorio); vibrar(8); toast(!e.aleatorio ? "Aleatorio activado" : "En orden"); if (mem.ultima) mem.ultima.mez = !e.aleatorio; };
     $("#bRep").onclick = () => { const r = ((e.repetir || 0) + 1) % 3; N.repetir(r); vibrar(8); toast(["Sin repetir", "Repetir todas", "Repetir esta canción"][r]); };
     $("#bDormir").onclick = hojaDormir;
+    const bl = $("#bLetra");
+    if (bl) bl.onclick = () => { if (!letra) { editarLetra(t); return; } st.verLetra = !st.verLetra; pintarSonando(); };
+    const le = $("#lEditar"); if (le) le.onclick = () => editarLetra(t);
+    const lt = $("#letraTxt");
+    if (lt) { const toco = () => { letraTocada = Date.now(); }; lt.addEventListener("touchstart", toco, { passive: true }); lt.addEventListener("wheel", toco, { passive: true }); letraTocada = 0; setTimeout(seguirLetra, 60); }
     $("#bCola").onclick = verCola;
     const b = $("#barra");
     const pintarBarra = () => b.style.setProperty("--p", (b.value / b.max) * 100 + "%");
@@ -1073,6 +1221,7 @@
       const tp = $("#tPos"); if (tp) tp.textContent = dur(e.pos);
       const td = $("#tDur"); if (td) td.textContent = dur(e.dur);
       const tdo = $("#tDormir"); if (tdo) tdo.textContent = textoDormir(e.dormir);
+      if (st.verLetra) seguirLetra();
     }
   }
   setInterval(() => { if (st.son.activo && st.son.sonando && !document.hidden) leerEstado(); }, 500);
@@ -1102,6 +1251,7 @@
     leerEstado();
     let a = ""; try { a = N.irPantalla(); } catch (e) {}
     if (a === "sonando") abrirSonando();
+    if (a === "continuar") irAContinuar();
     try { const p = N.pendingApk(); if (p && p !== st.apk) { st.apk = p; pintar(); } } catch (e) {}
   };
 
@@ -1110,7 +1260,16 @@
   pedirListas(true);
   leerEstado();
   try { N.webReady(); } catch (e) {}
-  try { if (N.irPantalla() === "sonando") setTimeout(abrirSonando, 300); } catch (e) {}
+  try { const a = N.irPantalla(); if (a === "sonando") setTimeout(abrirSonando, 300); if (a === "continuar") irAContinuar(); } catch (e) {}
+
+  /** Desde el widget: seguir con la última canción en cuanto esté lista la biblioteca. */
+  function irAContinuar() {
+    let n = 0;
+    const t = setInterval(() => {
+      if (st.son.activo || ++n > 40) { clearInterval(t); return; }
+      if (st.pista) { clearInterval(t); if (ultimaTema()) continuar(); }
+    }, 150);
+  }
 
   // ---------------- Simulación para ver las pantallas en el navegador ----------------
   function simulacion() {
@@ -1188,6 +1347,7 @@
         const c = son.cola[son.orden[son.paso]];
         return JSON.stringify({ activo: true, key: c.key, titulo: c.titulo, artista: c.artista, vol: c.vol, id: c.id, uri: c.uri, pos: son.pos, dur: c.dur, sonando: son.sonando, cargando: false, aleatorio: son.aleatorio, repetir: son.repetir, lugar: son.paso + 1, total: son.orden.length, dormir: son.dormir > 0 ? Math.max(1, son.dormir) : son.dormir });
       },
+      guardarPortada: () => true, quitarPortada: () => {}, temaCambiado: () => {},
       webReady: () => {}, irPantalla: () => "", checkUpdate: () => call("__onUpdate", JSON.stringify({ estado: "al_dia" })), installUpdate: () => {}, pendingApk: () => "", version: () => "vista previa", vibrate: () => {},
     };
     function correr() {

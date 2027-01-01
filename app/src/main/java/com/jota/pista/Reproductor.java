@@ -149,6 +149,7 @@ public class Reproductor extends Service implements AudioManager.OnAudioFocusCha
         soltar();
         if (sesion != null) sesion.release();
         vivo = null;
+        PistaWidget.refrescar(this, null, null, false, null);
         avisar();
         super.onDestroy();
     }
@@ -496,7 +497,7 @@ public class Reproductor extends Service implements AudioManager.OnAudioFocusCha
                 new Thread(() -> {
                     File f = Musica.portada(this, t.vol, t.id);
                     Bitmap b = f == null ? null : BitmapFactory.decodeFile(f.getPath());
-                    main.post(() -> { if (k.equals(portadaDe)) { portada = b; ponerDatos(); primerPlano(); } });
+                    main.post(() -> { if (k.equals(portadaDe)) { portada = b; chicaDe = ""; ponerDatos(); primerPlano(); refrescarWidget(); } });
                 }).start();
             }
             ponerDatos();
@@ -506,7 +507,34 @@ public class Reproductor extends Service implements AudioManager.OnAudioFocusCha
         int st = !listo && sonando ? PlaybackState.STATE_BUFFERING : sonando ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED;
         sesion.setPlaybackState(new PlaybackState.Builder().setActions(acciones).setState(st, posicion(), sonando ? 1f : 0f).build());
         primerPlano();
+        refrescarWidget();
         avisar();
+    }
+
+    private Bitmap chica;
+    private String chicaDe = "";
+
+    void refrescarWidget() {
+        Tema t = actual();
+        if (t == null) { PistaWidget.refrescar(this, null, null, false, null); return; }
+        if (portada != null && !t.key.equals(chicaDe)) {
+            int l = Math.max(portada.getWidth(), portada.getHeight());
+            float k = Math.min(1f, 256f / l);
+            chica = k < 1f ? Bitmap.createScaledBitmap(portada, Math.round(portada.getWidth() * k), Math.round(portada.getHeight() * k), true) : portada;
+            chicaDe = t.key;
+        }
+        PistaWidget.refrescar(this, t.titulo, t.artista, sonando, portada != null && t.key.equals(chicaDe) ? chica : null);
+    }
+
+    /** Cambiaste la portada o el nombre: se vuelve a leer. */
+    void refrescarTema(String key, String titulo, String artista) {
+        for (Tema t : cola) if (t.key.equals(key)) {
+            if (titulo != null && !titulo.isEmpty()) t.titulo = titulo;
+            if (artista != null) t.artista = artista;
+        }
+        portadaDe = "";
+        chicaDe = "";
+        actualizar();
     }
 
     private void ponerDatos() {

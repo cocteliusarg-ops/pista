@@ -229,7 +229,26 @@ final class Musica {
     }
 
     /** Portada guardada dentro del MP3 (Suno la incluye), achicada y guardada para no leerla cada vez. */
+    /** Portada que elegiste tú para una canción (queda en la memoria privada de la app). */
+    static File propia(Context c, String vol, long id) {
+        return new File(new File(c.getFilesDir(), "portadas_propias"), vol + "_" + id + ".jpg");
+    }
+
+    static boolean guardarPropia(Context c, String vol, long id, byte[] jpg) {
+        try {
+            Bitmap bm = achicar(jpg, 800);
+            if (bm == null) return false;
+            File f = propia(c, vol, id);
+            //noinspection ResultOfMethodCallIgnored
+            f.getParentFile().mkdirs();
+            try (FileOutputStream o = new FileOutputStream(f)) { bm.compress(Bitmap.CompressFormat.JPEG, 88, o); }
+            return true;
+        } catch (Exception e) { return false; }
+    }
+
     static File portada(Context c, String vol, long id) {
+        File p = propia(c, vol, id);
+        if (p.isFile()) return p;
         File dir = new File(c.getCacheDir(), "portadas");
         File f = new File(dir, vol + "_" + id + ".jpg");
         File nada = new File(dir, vol + "_" + id + ".no");

@@ -378,3 +378,22 @@ svg { display: block; }
 .campo:focus { border-color: var(--oro); }
 .elegir { max-height: 46vh; overflow-y: auto; margin: 0 -8px; }
 .acceso .mosaico { width: 58px; height: 58px; border-radius: 0; }
+
+/* ---------- editar ---------- */
+.editar-portada { display: flex; gap: 16px; align-items: center; margin-bottom: 14px; }
+.editar-portada .arte { width: 96px; height: 96px; border-radius: 16px; }
+.editar-portada .btn { height: 42px; padding: 0 14px; font-size: 14px; }
+.lbl { display: block; font-size: 12.5px; font-weight: 800; color: var(--tenue); margin: 12px 0 6px; }
+.area { height: 46vh; min-height: 220px; padding: 12px 14px; resize: none; line-height: 1.5; font-size: 15px; font-family: "Figtree", sans-serif; user-select: text; -webkit-user-select: text; }
+
+/* ---------- letra ---------- */
+.letra { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 4px 0 14px; }
+.letra-cab { display: flex; justify-content: space-between; align-items: center; padding: 6px 0 4px; }
+.letra-cab b { font-size: 14px; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.letra-txt { flex: 1; min-height: 0; overflow-y: auto; padding: 12vh 0 24vh; scrollbar-width: none; -webkit-mask-image: linear-gradient(180deg, transparent, #000 12%, #000 80%, transparent); mask-image: linear-gradient(180deg, transparent, #000 12%, #000 80%, transparent); }
+.letra-txt::-webkit-scrollbar { display: none; }
+.l-linea { font-family: "Archivo"; font-weight: 700; font-size: 23px; line-height: 1.3; color: rgba(247,241,231,.42); margin: 0 0 10px; transition: color .4s; user-select: text; -webkit-user-select: text; }
+.l-linea.ya { color: rgba(247,241,231,.65); }
+.l-linea.ahora { color: var(--blanco); }
+.l-parte { font: 700 11px/1 "Mono"; letter-spacing: .12em; text-transform: uppercase; color: var(--oro); margin: 18px 0 10px; }
+.l-espacio { height: 12px; }
