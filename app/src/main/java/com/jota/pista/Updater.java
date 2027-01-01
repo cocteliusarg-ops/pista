@@ -211,7 +211,7 @@ final class Updater {
             h.setInstanceFollowRedirects(false);
             h.setConnectTimeout(15000);
             h.setReadTimeout(30000);
-            h.setRequestProperty("User-Agent", "Pista-app");
+            h.setRequestProperty("User-Agent", "ProjectSound-app");
             h.setRequestProperty("Accept", u.contains("api.github.com") ? "application/vnd.github+json" : "*/*");
             int code = h.getResponseCode();
             if (code >= 300 && code < 400) {

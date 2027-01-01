@@ -1,4 +1,4 @@
-name: Armar y publicar Pista
+name: Armar y publicar Project Sound
 
 on:
   push:
@@ -46,7 +46,7 @@ jobs:
             mkdir -p llaves
             keytool -genkeypair -keystore llaves/pista.p12 -storetype PKCS12 -alias pista \
               -keyalg RSA -keysize 3072 -validity 12000 \
-              -storepass:env FIRMA_PASE -keypass:env FIRMA_PASE -dname "CN=Pista, O=Jota, C=AR"
+              -storepass:env FIRMA_PASE -keypass:env FIRMA_PASE -dname "CN=Project Sound, O=Jota, C=AR"
             openssl ecparam -name prime256v1 -genkey -noout | \
               openssl pkcs8 -topk8 -v2 aes-256-cbc -iter 600000 -passout env:FIRMA_PASE -out llaves/pantallas.pem
             openssl pkey -in llaves/pantallas.pem -passin env:FIRMA_PASE -pubout -outform DER | base64 -w0 > app/src/main/assets/llave_pantallas.pub
@@ -84,12 +84,12 @@ jobs:
           set -e
           V=1.0.${{ github.run_number }}
           mkdir -p salida
-          cp app/build/outputs/apk/release/app-release.apk salida/Pista-$V.apk
+          cp app/build/outputs/apk/release/app-release.apk salida/ProjectSound-$V.apk
           (cd app/src/main/assets/www && zip -qr ../../../../../salida/pantallas.zip .)
           openssl dgst -sha256 -sign <(openssl pkey -in llaves/pantallas.pem -passin env:FIRMA_PASE) -out salida/pantallas.sig salida/pantallas.zip
           openssl dgst -sha256 -verify <(base64 -d app/src/main/assets/llave_pantallas.pub | openssl pkey -pubin -inform DER) -signature salida/pantallas.sig salida/pantallas.zip
           cat > salida/update.json <<JSON
-          {"run": ${{ github.run_number }}, "version": "$V", "nativeHash": "$NATIVO", "apk": "Pista-$V.apk", "www": "pantallas.zip", "sig": "pantallas.sig"}
+          {"run": ${{ github.run_number }}, "version": "$V", "nativeHash": "$NATIVO", "apk": "ProjectSound-$V.apk", "www": "pantallas.zip", "sig": "pantallas.sig"}
           JSON
           cat salida/update.json
 
@@ -98,5 +98,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           V=1.0.${{ github.run_number }}
-          gh release create "v$V" salida/* --title "Pista $V" \
-            --notes "Pista se actualiza sola desde la app. Si la instalas a mano, hazlo encima de la anterior, sin desinstalar."
+          gh release create "v$V" salida/* --title "Project Sound $V" \
+            --notes "Project Sound se actualiza solo desde la app. Si la instalas a mano, hazlo encima de la anterior, sin desinstalar."

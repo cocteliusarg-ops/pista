@@ -30,13 +30,13 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Todo lo que toca tus archivos de música.
- * Solo lee MP3 a través del índice de Android (MediaStore), copia a Música/Pista
+ * Solo lee MP3 a través del índice de Android (MediaStore), copia a Música/Project Sound
  * y nunca borra nada por su cuenta: los borrados los confirma Android con su propio aviso.
  */
 final class Musica {
 
-    /** Carpeta de tus canciones: Música/Pista en la memoria del teléfono. */
-    static final String CARPETA = Environment.DIRECTORY_MUSIC + "/Pista/";
+    /** Carpeta de tus canciones: Música/Project Sound en la memoria del teléfono. */
+    static final String CARPETA = Environment.DIRECTORY_MUSIC + "/Project Sound/";
 
     private Musica() {}
 
@@ -60,13 +60,13 @@ final class Musica {
             "(" + MediaStore.Audio.Media.MIME_TYPE + " = 'audio/mpeg' OR LOWER(" + MediaStore.Audio.Media.DISPLAY_NAME + ") LIKE '%.mp3')"
                     + " AND " + MediaStore.MediaColumns.IS_PENDING + " = 0";
 
-    /** Todos los MP3 del teléfono, los de Pista marcados con enPista = true. */
+    /** Todos los MP3 del teléfono, los de Project Sound marcados con enPista = true. */
     static JSONArray todos(Context c) {
         indexarNuevos(c);
         return consultar(c, SOLO_MP3, null);
     }
 
-    /** Solo las canciones que ya están en Música/Pista. */
+    /** Solo las canciones que ya están en Música/Project Sound. */
     static JSONArray biblioteca(Context c) {
         return consultar(c, SOLO_MP3 + " AND " + MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ?", new String[]{CARPETA + "%"});
     }
@@ -155,7 +155,7 @@ final class Musica {
     }
 
     /**
-     * Copia cada canción a Música/Pista. Devuelve cuántas se copiaron y
+     * Copia cada canción a Música/Project Sound. Devuelve cuántas se copiaron y
      * la lista de originales que se pueden borrar (solo si la copia salió entera).
      */
     static JSONObject copiar(Context c, JSONArray fuentes, Progreso prog) {

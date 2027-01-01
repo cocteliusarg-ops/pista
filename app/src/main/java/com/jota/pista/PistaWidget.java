@@ -33,7 +33,7 @@ public class PistaWidget extends AppWidgetProvider {
     private static RemoteViews vista(Context ctx, String titulo, String artista, boolean sonando, Bitmap portada) {
         RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget);
         boolean activo = titulo != null && Reproductor.vivo != null;
-        v.setTextViewText(R.id.w_titulo, activo ? titulo : "Pista");
+        v.setTextViewText(R.id.w_titulo, activo ? titulo : "Project Sound");
         v.setTextViewText(R.id.w_artista, activo ? (artista == null || artista.isEmpty() ? "Tu música" : artista) : "Toca para seguir escuchando");
         if (portada != null) v.setImageViewBitmap(R.id.w_arte, portada);
         else v.setImageViewResource(R.id.w_arte, R.drawable.w_disco);

@@ -32,7 +32,7 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Pista: las pantallas son HTML locales dentro de un WebView; Android busca, copia y reproduce tu música. */
+/** Project Sound: las pantallas son HTML locales dentro de un WebView; Android busca, copia y reproduce tu música. */
 public class MainActivity extends Activity {
 
     static final int BG = 0xFF0B0A0C;
@@ -171,7 +171,7 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    /** Copia lo que elegiste a Música/Pista. Si elegiste mover, después Android te pide permiso para borrar los originales. */
+    /** Copia lo que elegiste a Música/Project Sound. Si elegiste mover, después Android te pide permiso para borrar los originales. */
     void pasar(String json) {
         new Thread(() -> {
             JSONObject pedido;
@@ -312,7 +312,7 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             JSONObject r = Updater.check(this);
             if ("pantallas".equals(r.optString("estado"))) {
-                toast("Pista se actualizó");
+                toast("Project Sound se actualizó");
                 loadApp();
             }
             js("window.__onUpdate && window.__onUpdate(" + JSONObject.quote(r.toString()) + ")");
@@ -321,7 +321,7 @@ public class MainActivity extends Activity {
 
     void installUpdate() {
         if (!getPackageManager().canRequestPackageInstalls()) {
-            toast("Permite que Pista instale sus actualizaciones y vuelve a tocar Instalar");
+            toast("Permite que Project Sound instale sus actualizaciones y vuelve a tocar Instalar");
             main.post(() -> {
                 try {
                     startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));

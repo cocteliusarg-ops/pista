@@ -1,4 +1,4 @@
-/* Pista: tu música, toda junta. */
+/* Project Sound: tu música, toda junta. */
 (() => {
   "use strict";
   const N = window.PistaNativo || simulacion();
@@ -130,12 +130,15 @@
     aLista: `<svg viewBox="0 0 24 24"><path d="M4 6h11M4 11h11M4 16h7"/><path d="M17.5 13v7M14 16.5h7"/></svg>`,
     lapiz: `<svg viewBox="0 0 24 24"><path d="M4.5 19.5l1-4L15.8 5.2a2 2 0 0 1 2.9 0l.1.1a2 2 0 0 1 0 2.9L8.5 18.5z"/></svg>`,
     letra: `<svg viewBox="0 0 24 24"><path d="M5 6h14M5 10.5h14M5 15h8"/><circle cx="17" cy="17.5" r="2.2"/><path d="M19.2 17.5V11"/></svg>`,
+    comillas: `<svg viewBox="0 0 24 24" class="lleno"><path d="M4 17.5c0-4.6 1.6-8 5.2-10.3l1 1.5C8.4 10.1 7.6 11.6 7.5 13.5H10V19H4zM13 17.5c0-4.6 1.6-8 5.2-10.3l1 1.5c-1.8 1.4-2.6 2.9-2.7 4.8H19V19h-6z"/></svg>`,
+    nota: `<svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.6"/><circle cx="17.5" cy="16" r="2.6"/></svg>`,
+    listas: `<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>`,
     reloj: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg>`,
     flecha: `<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`,
   };
 
   // ---------- listas ----------
-  /** Los MP3 fuera de Pista, separados en: para revisar, ya copiados y descartados. */
+  /** Los MP3 fuera de Project Sound, separados en: para revisar, ya copiados y descartados. */
   function candidatos() {
     const enPista = new Set((st.pista || []).map(firma));
     const out = { revisar: [], ya: [], desc: [] };
@@ -229,18 +232,19 @@
     $(".tabs").hidden = false;
     s.onclick = null;
     if (st.tab === "sumar") { s.innerHTML = pantallaSumar(); ligarSumar(); }
-    else { s.innerHTML = st.tab === "biblioteca" ? pantallaBiblioteca() : pantallaInicio(); ligarComun(); }
+    else { s.innerHTML = st.tab === "biblioteca" ? pantallaBiblioteca() : st.tab === "buscar" ? pantallaBuscar() : pantallaInicio(); ligarComun(); }
     s.scrollTop = y;
     pintarMini();
   }
 
   function pantallaPermiso() {
     return `<div class="bienvenida">
-      <div class="vinilo">${arte({ titulo: "Pista" })}</div>
+      <img class="logo-g" src="img/logo.webp" alt="Project Sound">
+      <div class="lema">Tu música · tu historia</div>
       <h1>Tu música,<br>toda junta</h1>
-      <p>Para encontrar los MP3 que descargas, Pista necesita permiso para ver la música del teléfono.</p>
+      <p>Para encontrar los MP3 que descargas, Project Sound necesita permiso para ver la música del teléfono.</p>
       <button class="btn oro" id="permiso">Permitir ver mi música</button>
-      <small>Pista solo lee tus canciones en el teléfono. No sube nada a internet y no borra nada sin que Android te lo pregunte.</small>
+      <small>Project Sound solo lee tus canciones en el teléfono. No sube nada a internet y no borra nada sin que Android te lo pregunte.</small>
     </div>`;
   }
   function ligarPermiso() { $("#permiso").onclick = () => N.pedirPermiso(); }
@@ -255,7 +259,7 @@
     return `<div class="cargando"><div class="vinilo">${arte({ titulo: "carga" })}</div><div>${esc(txt)}</div></div>`;
   }
   function avisoApk() {
-    return st.apk ? `<div class="aviso oro"><div class="pto">${IC.flecha}</div><div class="txt"><b>Hay una versión nueva de Pista</b>La ${esc(st.apk)} está lista para instalar.</div><button class="btn oro" data-accion="instalar" style="height:40px;padding:0 14px">Instalar</button></div>` : "";
+    return st.apk ? `<div class="aviso oro"><div class="pto">${IC.flecha}</div><div class="txt"><b>Hay una versión nueva de Project Sound</b>La ${esc(st.apk)} está lista para instalar.</div><button class="btn oro" data-accion="instalar" style="height:40px;padding:0 14px">Instalar</button></div>` : "";
   }
   function avisoNuevos() {
     const n = st.todos ? candidatos().revisar.length : 0;
@@ -264,7 +268,7 @@
   function vacioBiblioteca() {
     const n = st.todos ? candidatos().revisar.length : 0;
     return `<div class="vacio"><div class="vinilo">${arte({ titulo: "vacío" })}</div>
-      <h2>Todavía no hay canciones en Pista</h2>
+      <h2>Todavía no hay canciones en Project Sound</h2>
       <p>${n ? `Encontré ${plural(n, "MP3", "MP3")} en tu teléfono. Elige las tuyas y las junto en tu carpeta.` : "Descarga tus canciones en MP3 y después búscalas desde aquí."}</p>
       <button class="btn oro" data-accion="irSumar">${n ? "Revisar mis MP3" : "Buscar mis MP3"}</button></div>`;
   }
@@ -283,13 +287,14 @@
     const u = mem.ultima && !st.son.activo ? deFirmas([mem.ultima.firma])[0] : null;
     if (u) {
       const pr = u.dur ? Math.min(100, (mem.ultima.pos / u.dur) * 100) : 0;
-      h += `<div class="seguir" data-accion="continuar">${arte(u)}<div class="info"><div class="e">Seguir escuchando</div><div class="t">${esc(u.titulo)}</div>
-        <div class="s">${esc(u.artista || "Tu música")} · quedó en ${dur(mem.ultima.pos)}</div><div class="pr"><i style="width:${pr}%"></i></div></div>
+      h += `<div class="seguir" data-accion="continuar"><div class="fondo-s">${arte(u)}</div><div class="velo"></div>
+        <div class="cont"><div class="e">Seguir escuchando</div><div class="t">${esc(u.titulo)}</div><div class="s">${esc(u.artista || "Tu música")}</div>
+        <div class="fila-pr"><div class="pr"><i style="width:${pr}%"></i></div><span class="tt">${dur(mem.ultima.pos)} / ${dur(u.dur)}</span></div></div>
         <span class="redondo">${IC.play}</span></div>`;
     }
     // accesos
     const accesos = [
-      `<button class="acceso" data-accion="verGusta"><span class="ico gusta">${IC.cora}</span><b>Canciones que te gustan</b></button>`,
+      `<button class="acceso" data-accion="verGusta"><span class="ico gusta">${IC.cora}</span><b>Me gusta</b></button>`,
       `<button class="acceso" data-accion="todoMezcla"><span class="ico mez">${IC.mezcla}</span><b>Todo en aleatorio</b></button>`,
       ...mem.listas.slice(0, 3).map((l) => `<button class="acceso" data-lista="${esc(l.id)}">${mosaico(temasLista(l))}<b>${esc(l.nombre)}</b></button>`),
     ];
@@ -319,6 +324,36 @@
     return h;
   }
 
+  // ----- buscar -----
+  const sinTildes = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  function pantallaBuscar() {
+    if (st.pista === null) return cargando("Buscando tu música…");
+    return demo() + `<div class="cab-pant"><h1>Buscar</h1></div>
+      <label class="buscar-grande">${IC.lupa}<input id="busq" type="search" placeholder="Canción, artista o letra" value="${esc(st.q || "")}" autocomplete="off"></label>
+      <div id="resultados">${resultadosBuscar()}</div>`;
+  }
+  function resultadosBuscar() {
+    const q = sinTildes((st.q || "").trim());
+    if (!q) {
+      const tiles = [
+        ["verGusta", "Me gusta", `${plural(gustadas().length, "canción", "canciones")}`, "linear-gradient(135deg,#E0584C,#5A1512)"],
+        ["verRecien", "Recién sumadas", "Lo último que pasaste", "linear-gradient(135deg,#6A4A1E,#1E1610)"],
+        ["todoMezcla", "Todo en aleatorio", `${plural((st.pista || []).length, "canción", "canciones")}`, "linear-gradient(135deg,#8A6C34,#2A1E0E)"],
+        ["verListas", "Tus listas", `${plural(mem.listas.length, "lista", "listas")}`, "linear-gradient(135deg,#3A1A2A,#140C12)"],
+      ];
+      return `<div class="seccion"><h2>Explorar</h2></div><div class="explorar">${tiles.map(([a, n, d, bg]) => `<button data-accion="${a}" style="background:${bg}">${n}<small>${esc(d)}</small></button>`).join("")}</div>`;
+    }
+    const canc = (st.pista || []).filter((t) => sinTildes(t.titulo + " " + t.artista + " " + t.album).includes(q));
+    const porLetra = (st.pista || []).filter((t) => !canc.includes(t) && sinTildes(mem.letras[firma(t)]).includes(q));
+    const ls = mem.listas.filter((l) => sinTildes(l.nombre).includes(q));
+    const todas = canc.concat(porLetra);
+    st.ctx.busq = todas;
+    let h = "";
+    if (ls.length) h += `<div class="seccion"><h2>Listas</h2></div><div class="lista">${ls.map((l) => { const ts = temasLista(l); return `<button class="fila" data-lista="${esc(l.id)}" style="width:100%;text-align:left">${mosaico(ts).replace('class="mosaico', 'style="width:48px;height:48px" class="mosaico')}<div class="info"><div class="t">${esc(l.nombre)}</div><div class="s">${plural(ts.length, "canción", "canciones")}</div></div></button>`; }).join("")}</div>`;
+    if (todas.length) h += `<div class="seccion"><h2>Canciones</h2></div><div class="lista">${todas.map((t, i) => filaTema(t, "busq", i, "", porLetra.includes(t) ? "en la letra" : "")).join("")}</div>`;
+    return h || `<div class="nada">No encontré nada con “${esc(st.q)}”. Prueba con otra palabra.</div>`;
+  }
+
   // ----- biblioteca -----
   function biblioteca() {
     let l = (st.pista || []).slice();
@@ -330,7 +365,7 @@
     const q = st.filtro.trim().toLowerCase();
     return q ? l.filter((t) => (t.titulo + " " + t.artista + " " + t.album).toLowerCase().includes(q)) : l;
   }
-  const visibles = () => filtrar(biblioteca());
+  const visibles = () => biblioteca();
 
   function pantallaBiblioteca() {
     if (st.pista === null) return cargando("Buscando tu música…");
@@ -338,10 +373,10 @@
     if (st.lista === "recien") return pantallaRecien();
     if (st.lista && lista(st.lista)) return pantallaLista(lista(st.lista));
     st.lista = null;
-    let h = demo() + avisoApk();
+    let h = demo() + `<div class="cab-pant"><h1>Biblioteca</h1><button class="icono" data-accion="irBuscar" aria-label="Buscar">${IC.lupa}</button></div>` + avisoApk();
     if (!st.pista.length) return h + vacioBiblioteca();
     const v = mem.vista;
-    h += `<div class="chips">${[["canciones", "Canciones"], ["gusta", "Me gusta"], ["listas", "Listas"]].map(([k, n]) => `<button class="chip${v === k ? " on" : ""}" data-vista="${k}">${n}</button>`).join("")}</div>`;
+    h += `<div class="chips">${[["canciones", "Canciones", IC.nota], ["gusta", "Me gusta", IC.cora], ["listas", "Listas", IC.listas]].map(([k, n, ic]) => `<button class="chip${v === k ? " on" : ""}" data-vista="${k}">${ic}${n}</button>`).join("")}</div>`;
     if (v === "listas") return h + pantallaListas();
     if (v === "gusta") {
       const g = gustadas();
@@ -351,16 +386,9 @@
     }
     const lib = biblioteca();
     const ms = lib.reduce((a, t) => a + (t.dur || 0), 0);
-    h += `<section class="hero"><div class="eti">Tu carpeta · Música › Pista</div>
-      <h1>Mis canciones</h1>
-      <div class="cifras">${plural(lib.length, "canción", "canciones")} · ${total(ms)}</div>
-      <div class="acciones">
-        <button class="btn oro" data-accion="todo">${IC.play}Reproducir</button>
-        <button class="btn linea" data-accion="todoMezcla">${IC.mezcla}Aleatorio</button>
-      </div></section>`;
+    h += `<div class="botones-lista"><button class="btn play" data-accion="todo">${IC.play}Reproducir</button><button class="btn linea" data-accion="todoMezcla">${IC.mezcla}Aleatorio</button></div>`;
     h += avisoNuevos();
-    h += `<div class="herr"><label class="buscador">${IC.lupa}<input id="filtro" type="search" placeholder="Buscar en tus canciones" value="${esc(st.filtro)}" autocomplete="off"></label>
-      <button class="orden" data-accion="orden">${mem.orden === "az" ? "A–Z" : "Recientes"}</button></div>`;
+    h += `<div class="cuenta-lista"><span>${plural(lib.length, "canción", "canciones")} · ${total(ms)}</span><button data-accion="orden">Ordenar: <b>${mem.orden === "az" ? "A–Z" : "Recientes"}</b></button></div>`;
     h += `<div class="lista" id="lista">${listaTodas()}</div>`;
     return h;
   }
@@ -374,7 +402,7 @@
     const ms = g.reduce((a, t) => a + (t.dur || 0), 0);
     return `<div class="cab-lista"><div class="portada-g" style="background:linear-gradient(135deg,#E0584C,#5A1512)">${IC.cora}</div>
       <div class="info"><div class="e">Lista</div><h1>Canciones que te gustan</h1><div class="s">${plural(g.length, "canción", "canciones")} · ${total(ms)}</div></div></div>
-      <div class="botones-lista"><button class="btn oro" data-accion="tocarCtx" data-c="gusta">${IC.play}Reproducir</button><button class="btn linea" data-accion="mezclarCtx" data-c="gusta">${IC.mezcla}Aleatorio</button></div>`;
+      <div class="botones-lista"><button class="btn play" data-accion="tocarCtx" data-c="gusta">${IC.play}Reproducir</button><button class="btn linea" data-accion="mezclarCtx" data-c="gusta">${IC.mezcla}Aleatorio</button></div>`;
   }
 
   function pantallaGusta() {
@@ -389,8 +417,8 @@
     st.ctx.nuevas = l;
     return `<button class="volver" data-accion="cerrarLista">${IC.atras}Inicio</button>
       <div class="cab-lista"><div class="portada-g" style="background:linear-gradient(135deg,#5A3C8A,#1E1A30)">${IC.reloj.replace("<svg", '<svg style="fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round"')}</div>
-      <div class="info"><div class="e">Lista</div><h1>Recién sumadas</h1><div class="s">Lo último que pasaste a Pista</div></div></div>
-      <div class="botones-lista"><button class="btn oro" data-accion="tocarCtx" data-c="nuevas">${IC.play}Reproducir</button><button class="btn linea" data-accion="mezclarCtx" data-c="nuevas">${IC.mezcla}Aleatorio</button></div>
+      <div class="info"><div class="e">Lista</div><h1>Recién sumadas</h1><div class="s">Lo último que pasaste a Project Sound</div></div></div>
+      <div class="botones-lista"><button class="btn play" data-accion="tocarCtx" data-c="nuevas">${IC.play}Reproducir</button><button class="btn linea" data-accion="mezclarCtx" data-c="nuevas">${IC.mezcla}Aleatorio</button></div>
       <div class="lista">${l.map((t, i) => filaTema(t, "nuevas", i)).join("")}</div>`;
   }
 
@@ -408,7 +436,7 @@
     const ms = ts.reduce((a, t) => a + (t.dur || 0), 0);
     return `<button class="volver" data-accion="cerrarLista">${IC.atras}Biblioteca</button>
       <div class="cab-lista">${mosaico(ts)}<div class="info"><div class="e">Tu lista</div><h1>${esc(l.nombre)}</h1><div class="s">${plural(ts.length, "canción", "canciones")}${ts.length ? " · " + total(ms) : ""}</div></div></div>
-      <div class="botones-lista"><button class="btn oro" data-accion="tocarCtx" data-c="${esc(c)}"${ts.length ? "" : " disabled"}>${IC.play}Reproducir</button>
+      <div class="botones-lista"><button class="btn play" data-accion="tocarCtx" data-c="${esc(c)}"${ts.length ? "" : " disabled"}>${IC.play}Reproducir</button>
         <button class="btn linea" data-accion="mezclarCtx" data-c="${esc(c)}"${ts.length ? "" : " disabled"}>${IC.mezcla}Aleatorio</button>
         <button class="icono" data-accion="menuLista" aria-label="Opciones de la lista">${IC.puntos.replace("<svg", '<svg style="fill:currentColor;stroke:none"')}</button></div>
       <div class="pad" style="margin-bottom:8px"><button class="btn linea ancho" data-accion="sumarALista">${IC.mas}Agregar canciones</button></div>
@@ -421,7 +449,8 @@
     const cora = meGusta(t) ? IC.cora.replace("<svg", '<svg class="cora"') : "";
     return `<div class="fila${on ? " on" : ""}" data-key="${esc(t.key)}" data-ctx="${esc(ctx)}" data-i="${i}">
       ${antes}${arte(t)}
-      <div class="info"><div class="t">${ondas}${esc(t.titulo)}</div><div class="s">${cora}${esc(t.artista || "Tu música")} · <span class="m">${extra ? esc(extra) : dur(t.dur)}</span></div></div>
+      <div class="info"><div class="t">${ondas}${esc(t.titulo)}</div><div class="s">${cora}${esc(t.artista || "Tu música")}${extra ? " · " + esc(extra) : ""}</div></div>
+      <span class="dur">${dur(t.dur)}</span>
       <button class="mas" data-mas="${esc(t.key)}" data-ctx="${esc(ctx)}" aria-label="Opciones">${IC.puntos}</button></div>`;
   }
 
@@ -430,6 +459,8 @@
     const s = $("#screen");
     const f = $("#filtro");
     if (f) f.oninput = () => { st.filtro = f.value; $("#lista").innerHTML = listaTodas(); };
+    const bq = $("#busq");
+    if (bq) bq.oninput = () => { st.q = bq.value; $("#resultados").innerHTML = resultadosBuscar(); };
     s.onclick = (e) => {
       const m = e.target.closest("[data-mas]");
       if (m) { menuTema(m.dataset.mas, m.dataset.ctx); return; }
@@ -459,6 +490,7 @@
     const lib = biblioteca();
     switch (a) {
       case "instalar": N.installUpdate(); break;
+      case "irBuscar": ir("buscar"); setTimeout(() => { const b = $("#busq"); if (b) b.focus(); }, 80); break;
       case "irSumar": ir("sumar"); break;
       case "todo": tocar(lib, 0, false, false, "todas"); break;
       case "todoMezcla": if (lib.length) tocar(lib, Math.floor(Math.random() * lib.length), true, false, "todas"); break;
@@ -516,7 +548,7 @@
       <button class="menu-item peligro" id="mBorrar">${IC.basura}Borrar la lista</button>`);
     $("#mRen").onclick = () => nombrarLista(l.id);
     $("#mBorrar").onclick = () => {
-      hoja(`<div class="asa"></div><h3>¿Borrar “${esc(l.nombre)}”?</h3><p class="sub">Solo se borra la lista. Tus canciones siguen en Pista.</p>
+      hoja(`<div class="asa"></div><h3>¿Borrar “${esc(l.nombre)}”?</h3><p class="sub">Solo se borra la lista. Tus canciones siguen en Project Sound.</p>
         <div class="botonera"><button class="btn rojo ancho" id="ok">Borrar la lista</button><button class="btn linea ancho" id="cancelar">Cancelar</button></div>`);
       $("#cancelar").onclick = cerrarHoja;
       $("#ok").onclick = () => { mem.listas = mem.listas.filter((x) => x.id !== l.id); st.lista = null; mem.vista = "listas"; guardar(); cerrarHoja(); pintar(); toast("Lista borrada"); };
@@ -576,9 +608,9 @@
   function pantallaSumar() {
     if (st.todos === null || st.pista === null) return cargando("Buscando los MP3 de tu teléfono…");
     const c = candidatos();
-    let h = demo() + `<div class="intro"><h1>Sumar a Pista</h1>`;
+    let h = demo() + `<div class="intro"><h1>Sumar a Project Sound</h1>`;
     if (!c.revisar.length) {
-      h += `<p>${st.todos.filter((t) => !t.enPista).length ? "No hay MP3 nuevos por revisar. Todo lo que encontré ya está en Pista o lo descartaste." : "No encontré MP3 fuera de tu carpeta. Cuando descargues canciones nuevas, aparecen aquí."}</p></div>
+      h += `<p>${st.todos.filter((t) => !t.enPista).length ? "No hay MP3 nuevos por revisar. Todo lo que encontré ya está en Project Sound o lo descartaste." : "No encontré MP3 fuera de tu carpeta. Cuando descargues canciones nuevas, aparecen aquí."}</p></div>
         <div class="pad"><button class="btn linea ancho" id="rebuscar">${IC.lupa}Buscar de nuevo</button></div>`;
     } else {
       h += `<p>Encontré ${plural(c.revisar.length, "MP3", "MP3")} fuera de tu carpeta. Deja marcadas tus canciones y quita lo que no es música, como notas de voz.</p></div>
@@ -588,7 +620,7 @@
       <div class="lista" id="cands">${c.revisar.map(filaCand).join("")}</div>`;
     }
     if (c.ya.length) {
-      h += `<div class="plegado"><div class="fila-p"><span>${c.ya.length === 1 ? "1 MP3 ya tiene su copia en Pista." : `${c.ya.length} MP3 ya tienen su copia en Pista.`}</span>
+      h += `<div class="plegado"><div class="fila-p"><span>${c.ya.length === 1 ? "1 MP3 ya tiene su copia en Project Sound." : `${c.ya.length} MP3 ya tienen su copia en Project Sound.`}</span>
         <button class="enlace" id="verYa">${st.verYa ? "Ocultar" : "Ver"}</button></div>
         ${st.verYa ? `<div style="margin-top:8px">${c.ya.map((t) => `<div class="desc"><div class="info"><div class="t">${esc(t.titulo)}</div><div class="s">${esc(carpetaCorta(t.carpeta))} · ${dur(t.dur)}</div></div></div>`).join("")}
         <button class="btn linea ancho" id="borrarYa" style="margin-top:10px">${IC.basura}Borrar estos originales</button></div>` : ""}</div>`;
@@ -613,7 +645,7 @@
     const n = st.sel.size;
     const d = document.createElement("div");
     d.className = "accion-fija" + (n ? "" : " fuera");
-    d.innerHTML = `<button class="btn oro ancho" id="pasar">${IC.carpeta.replace("<svg", '<svg style="fill:none;stroke:#1A1306;stroke-width:1.9"')}Pasar ${plural(n, "canción", "canciones")} a Pista</button>`;
+    d.innerHTML = `<button class="btn oro ancho" id="pasar">${IC.carpeta.replace("<svg", '<svg style="fill:none;stroke:#1A1306;stroke-width:1.9"')}Pasar ${plural(n, "canción", "canciones")} a Project Sound</button>`;
     $("#app").appendChild(d);
     $("#app").classList.toggle("con-accion", !!n);
     $("#pasar").onclick = confirmarPasar;
@@ -660,7 +692,7 @@
     if (a) {
       a.classList.toggle("fuera", !st.sel.size);
       $("#app").classList.toggle("con-accion", !!st.sel.size);
-      $("#pasar").lastChild.textContent = `Pasar ${plural(st.sel.size, "canción", "canciones")} a Pista`;
+      $("#pasar").lastChild.textContent = `Pasar ${plural(st.sel.size, "canción", "canciones")} a Project Sound`;
     }
   }
 
@@ -691,10 +723,10 @@
     const pesoTotal = temas.reduce((a, t) => a + (t.size || 0), 0);
     hoja(`<div class="asa"></div>
       <h3>Pasar ${plural(n, "canción", "canciones")} a tu carpeta</h3>
-      <p class="sub">${peso(pesoTotal)} en total. Así quedan todas juntas y Pista las encuentra siempre.</p>
-      <div class="destino">${IC.carpeta}<div><b>Música › Pista</b><span>Music/Pista en la memoria del teléfono</span></div></div>
-      <button class="opcion${st.mover ? " on" : ""}" data-modo="mover"><span class="punto"></span><div><b>Mover</b><span>Se copian a Pista y después Android te pregunta si borra los originales. Así no quedan repetidas.</span></div></button>
-      <button class="opcion${st.mover ? "" : " on"}" data-modo="copiar"><span class="punto"></span><div><b>Copiar</b><span>Se copian a Pista y los originales se quedan donde están.</span></div></button>
+      <p class="sub">${peso(pesoTotal)} en total. Así quedan todas juntas y Project Sound las encuentra siempre.</p>
+      <div class="destino">${IC.carpeta}<div><b>Música › Project Sound</b><span>Music/Project Sound en la memoria del teléfono</span></div></div>
+      <button class="opcion${st.mover ? " on" : ""}" data-modo="mover"><span class="punto"></span><div><b>Mover</b><span>Se copian a Project Sound y después Android te pregunta si borra los originales. Así no quedan repetidas.</span></div></button>
+      <button class="opcion${st.mover ? "" : " on"}" data-modo="copiar"><span class="punto"></span><div><b>Copiar</b><span>Se copian a Project Sound y los originales se quedan donde están.</span></div></button>
       <div class="botonera"><button class="btn oro ancho" id="ok">${st.mover ? "Mover" : "Copiar"} ${plural(n, "canción", "canciones")}</button>
       <button class="btn linea ancho" id="cancelar">Cancelar</button></div>`);
     $$(".opcion").forEach((b) => b.onclick = () => {
@@ -715,7 +747,7 @@
     const c = $("#capa");
     c.hidden = false;
     $("#toast").classList.remove("on");
-    if (!c.firstChild) c.innerHTML = `<div class="caja-p"><div class="vinilo">${arte({ titulo: "Pista" })}</div><h3>Pasando tus canciones</h3><p id="capaTxt"></p><div class="bar"><i id="capaBar"></i></div></div>`;
+    if (!c.firstChild) c.innerHTML = `<div class="caja-p"><div class="vinilo">${arte({ titulo: "Project Sound" })}</div><h3>Pasando tus canciones</h3><p id="capaTxt"></p><div class="bar"><i id="capaBar"></i></div></div>`;
     $("#capaTxt").textContent = hecho >= total ? "Terminando…" : `Van ${hecho} de ${total}`;
     $("#capaBar").style.width = (total ? (hecho / total) * 100 : 0) + "%";
   }
@@ -731,7 +763,7 @@
     for (const t of st.todos || []) if (keys.has(t.key)) { mem.importados[firma(t)] = Date.now(); st.sel.delete(t.key); }
     guardar();
     const n = (r.copiadas || 0) + (r.yaEstaban || 0);
-    let msg = n ? `Listo: ${plural(n, "canción", "canciones")} en Pista` : "No pude pasar ninguna canción";
+    let msg = n ? `Listo: ${plural(n, "canción", "canciones")} en Project Sound` : "No pude pasar ninguna canción";
     if (r.fallas) msg += `. ${plural(r.fallas, "no se pudo copiar", "no se pudieron copiar")}`;
     toast(msg);
     if (n && !r.mover) { st.tab = "biblioteca"; st.lista = null; mem.vista = "canciones"; }
@@ -740,10 +772,10 @@
 
   window.__onBorrado = (motivo, ok) => {
     if (motivo === "mover") {
-      toast(ok ? "Listo. Tus canciones quedaron solo en Pista" : "Se copiaron a Pista. Los originales se quedaron donde estaban");
+      toast(ok ? "Listo. Tus canciones quedaron solo en Project Sound" : "Se copiaron a Project Sound. Los originales se quedaron donde estaban");
       st.tab = "biblioteca"; st.lista = null; mem.vista = "canciones";
     } else if (motivo === "quitar") {
-      if (ok) toast("Quitada de Pista");
+      if (ok) toast("Quitada de Project Sound");
     } else if (motivo === "ya") {
       if (ok) toast("Borré los originales repetidos");
     }
@@ -755,7 +787,7 @@
     const ya = candidatos().ya;
     if (!ya.length) return;
     hoja(`<div class="asa"></div><h3>¿Borrar ${ya.length === 1 ? "el original" : `los ${ya.length} originales`}?</h3>
-      <p class="sub">Ya tienes ${ya.length === 1 ? "su copia" : "sus copias"} en Pista, así que solo se borra lo repetido. Android te va a pedir que lo confirmes.</p>
+      <p class="sub">Ya tienes ${ya.length === 1 ? "su copia" : "sus copias"} en Project Sound, así que solo se borra lo repetido. Android te va a pedir que lo confirmes.</p>
       <div class="botonera"><button class="btn rojo ancho" id="ok">Borrar originales</button><button class="btn linea ancho" id="cancelar">Cancelar</button></div>`);
     $("#cancelar").onclick = cerrarHoja;
     $("#ok").onclick = () => { cerrarHoja(); N.quitar(JSON.stringify(ya.map((t) => t.uri)), "ya"); };
@@ -795,7 +827,7 @@
       <button class="menu-item" id="mLetra">${IC.letra}${mem.letras[firma(t)] ? "Editar la letra" : "Agregar la letra"}</button>
       <button class="menu-item" id="mComp">${IC.compartir}Compartir</button>
       ${enLista ? `<button class="menu-item" id="mSacar">${IC.x}Quitar de esta lista</button>` : ""}
-      <button class="menu-item peligro" id="mQuitar">${IC.basura}Quitar de Pista</button>`);
+      <button class="menu-item peligro" id="mQuitar">${IC.basura}Quitar de Project Sound</button>`);
     $("#mGusta").onclick = () => { cerrarHoja(); alternarGusta(t); pintar(); if (st.abierto) pintarSonando(); };
     $("#mDespues").onclick = () => { cerrarHoja(); encolar(t, true); };
     $("#mCola").onclick = () => { cerrarHoja(); encolar(t, false); };
@@ -812,8 +844,8 @@
     };
     $("#mQuitar").onclick = () => {
       hoja(`<div class="asa"></div><h3>¿Quitar “${esc(t.titulo)}”?</h3>
-        <p class="sub">Se borra el archivo de la carpeta Música › Pista. Android te va a pedir que lo confirmes.</p>
-        <div class="botonera"><button class="btn rojo ancho" id="ok">Quitar de Pista</button><button class="btn linea ancho" id="cancelar">Cancelar</button></div>`);
+        <p class="sub">Se borra el archivo de la carpeta Música › Project Sound. Android te va a pedir que lo confirmes.</p>
+        <div class="botonera"><button class="btn rojo ancho" id="ok">Quitar de Project Sound</button><button class="btn linea ancho" id="cancelar">Cancelar</button></div>`);
       $("#cancelar").onclick = cerrarHoja;
       $("#ok").onclick = () => {
         cerrarHoja();
@@ -872,7 +904,7 @@
     let foto = null, quitarFoto = false;
     const vista = () => foto ? `<div class="arte" style="--h1:0;--h2:0"><img class="ok" alt="" src="${foto}"></div>` : quitarFoto ? arte(Object.assign({}, t, { pv: 0, sinPropia: true })) : arte(t);
     hoja(`<div class="asa"></div><h3>Editar canción</h3>
-      <p class="sub">Los cambios se ven en Pista, en la notificación y en el widget. El archivo MP3 no se toca.</p>
+      <p class="sub">Los cambios se ven en Project Sound, en la notificación y en el widget. El archivo MP3 no se toca.</p>
       <div class="editar-portada"><div id="ePrev">${vista()}</div>
         <div><button class="btn linea" id="eFoto">${IC.lapiz}Cambiar portada</button>
         ${c.pv ? `<button class="enlace" id="eSinFoto" style="display:block;margin-top:8px">Usar la portada del MP3</button>` : ""}
@@ -976,9 +1008,9 @@
     const v = (() => { try { return N.version(); } catch (e) { return ""; } })();
     const nd = Object.keys(mem.descartados).length;
     hoja(`<div class="asa"></div><h3>Ajustes</h3>
-      <div class="ajuste"><div class="e">Tu carpeta</div><p class="ruta">Música › Pista</p><p>En la app Archivos la encuentras como Music/Pista. Si copias ahí un MP3 a mano, también aparece en Mis canciones.</p></div>
+      <div class="ajuste"><div class="e">Tu carpeta</div><p class="ruta">Música › Project Sound</p><p>En la app Archivos la encuentras como Music/Project Sound. Si copias ahí un MP3 a mano, también aparece en Mis canciones.</p></div>
       <div class="ajuste"><div class="e">Descartados</div><p>${nd ? plural(nd, "archivo que quitaste de la lista.", "archivos que quitaste de la lista.") : "No descartaste nada todavía."}</p>${nd ? `<button class="enlace" id="verD">Ver y recuperar</button>` : ""}</div>
-      <div class="ajuste"><div class="e">Versión</div><p>Pista ${esc(v)}</p><button class="enlace" id="act">Buscar actualizaciones</button></div>`);
+      <div class="ajuste"><div class="e">Versión</div><p>Project Sound ${esc(v)}</p><button class="enlace" id="act">Buscar actualizaciones</button></div>`);
     const vd = $("#verD"); if (vd) vd.onclick = verDescartados;
     $("#act").onclick = () => { st.buscandoAct = true; N.checkUpdate(); toast("Revisando…"); };
   }
@@ -989,7 +1021,7 @@
     try { r = JSON.parse(txt); } catch (e) {}
     const manual = st.buscandoAct; st.buscandoAct = false;
     if (r.estado === "apk") { st.apk = r.version || "nueva"; pintar(); if (manual) { cerrarHoja(); toast("Hay una versión nueva lista para instalar"); } }
-    else if (manual) toast(r.estado === "error" ? "No pude revisar ahora. Prueba más tarde." : r.estado === "pantallas" ? "Pista se actualizó" : "Pista está al día");
+    else if (manual) toast(r.estado === "error" ? "No pude revisar ahora. Prueba más tarde." : r.estado === "pantallas" ? "Project Sound se actualizó" : "Project Sound está al día");
   };
 
   // ---------- reproductor ----------
@@ -1042,7 +1074,7 @@
         const on = e.activo && f.dataset.key === e.key;
         if (on || f.classList.contains("on")) {
           const t = (st.pista || []).find((x) => x.key === f.dataset.key);
-          if (t) f.outerHTML = filaTema(t, f.dataset.ctx, +f.dataset.i, f.querySelector(".num") ? f.querySelector(".num").outerHTML : "", f.dataset.ctx === "top" ? plural(mem.plays[firma(t)] || 0, "vez", "veces") : "");
+          if (t) f.outerHTML = filaTema(t, f.dataset.ctx, +f.dataset.i, f.querySelector(".num") ? f.querySelector(".num").outerHTML : "", f.dataset.ctx === "top" ? plural(mem.plays[firma(t)] || 0, "vez", "veces") : f.dataset.ctx === "busq" && f.querySelector(".s") && f.querySelector(".s").textContent.includes("en la letra") ? "en la letra" : "");
         }
       });
       if (st.tab === "sumar") $$(".cand").forEach((f) => {
@@ -1079,10 +1111,11 @@
     }
     const t = temaDe(e);
     m.innerHTML = `${arte(t)}<div class="info"><div class="t">${esc(t.titulo || e.titulo)}</div><div class="s">${esc((t.artista != null ? t.artista : e.artista) || "Tu música")}</div></div>
-      <button class="b p" id="mAlt" aria-label="${e.sonando ? "Pausa" : "Reproducir"}">${e.sonando ? IC.pausa : IC.play}</button>
-      <button class="b" id="mSig" aria-label="Siguiente">${IC.sig}</button><i class="linea-t" id="mLinea"></i>`;
+      ${t.nombre && !st.prueba ? `<button class="b cora-m${meGusta(t) ? " on" : ""}" id="mGusta" aria-label="Me gusta">${IC.cora}</button>` : ""}
+      <button class="b p" id="mAlt" aria-label="${e.sonando ? "Pausa" : "Reproducir"}">${e.sonando ? IC.pausa : IC.play}</button><i class="linea-t" id="mLinea"></i>`;
     $("#mAlt").onclick = (x) => { x.stopPropagation(); N.alternar(); vibrar(8); };
-    $("#mSig").onclick = (x) => { x.stopPropagation(); N.siguiente(); vibrar(8); };
+    const mg = $("#mGusta");
+    if (mg) mg.onclick = (x) => { x.stopPropagation(); alternarGusta(t); mg.classList.toggle("on", meGusta(t)); };
     m.onclick = abrirSonando;
     tic();
   }
@@ -1121,8 +1154,8 @@
     s.classList.toggle("pausa", !e.sonando);
     s.innerHTML = `<div class="fondo" id="fondo"></div><div class="fondo-c"></div>
       <div class="cab"><button class="icono" id="bajar" aria-label="Cerrar">${IC.abajo}</button>
-        <div class="centro">Sonando<span>${st.prueba ? "Escuchando antes de sumar" : `${e.lugar} de ${e.total}`}</span></div>
-        <button class="icono" id="comp" aria-label="Compartir">${IC.compartir}</button></div>
+        <div class="centro">Reproduciendo<span>${st.prueba ? "Escuchando antes de sumar" : `De tu biblioteca · ${e.lugar} de ${e.total}`}</span></div>
+        <button class="icono" id="comp" aria-label="Opciones">${IC.puntos.replace("<svg", '<svg style="fill:currentColor;stroke:none"')}</button></div>
       ${st.verLetra ? `<div class="letra"><div class="letra-cab"><b>Letra</b><button class="enlace" id="lEditar">Editar</button></div><div class="letra-txt" id="letraTxt">${htmlLetra(letra)}</div></div>` : `<div class="portada">${arte(t)}</div>`}
       <div class="titulo-son"><div><h2>${esc(t.titulo || e.titulo)}</h2><div class="art">${esc((t.artista != null ? t.artista : e.artista) || "Tu música")}</div></div>
         ${t.nombre && !st.prueba ? `<button class="corazon${gusta ? " on" : ""}" id="bGusta" aria-label="Me gusta">${IC.cora}</button>` : ""}</div>
@@ -1136,9 +1169,9 @@
         <button class="chico${e.repetir ? " on" : ""}" id="bRep" aria-label="Repetir">${IC.repetir}${e.repetir === 2 ? `<span class="uno">1</span>` : ""}</button>
       </div>
       <div class="pie-son">
-        <button class="enlace${e.dormir ? " on" : ""}" id="bDormir">${IC.luna}<span id="tDormir">${textoDormir(e.dormir)}</span></button>
-        ${t.nombre && !st.prueba ? `<button class="enlace${st.verLetra ? " on" : ""}" id="bLetra">${IC.letra}Letra</button>` : ""}
-        <button class="enlace" id="bCola">${IC.cola}A continuación</button>
+        ${t.nombre && !st.prueba ? `<button class="pildora${st.verLetra ? " on" : ""}" id="bLetra">${IC.comillas}Letra</button>` : ""}
+        <button class="pildora chica${e.dormir ? " on" : ""}" id="bDormir" aria-label="Temporizador">${IC.luna}<span id="tDormir">${e.dormir ? textoDormir(e.dormir) : ""}</span></button>
+        <button class="pildora chica" id="bCola" aria-label="A continuación">${IC.cola}</button>
       </div>
 `;
     if (src) {
@@ -1150,7 +1183,7 @@
       $("#fondo").style.background = `radial-gradient(60% 50% at 50% 35%, hsl(${a} 60% 35%), transparent), hsl(${b} 50% 10%)`;
     }
     $("#bajar").onclick = cerrarSonando;
-    $("#comp").onclick = () => { if (e.uri) N.compartir(e.uri, e.titulo); };
+    $("#comp").onclick = () => { if (t.nombre && !st.prueba) menuTema(e.key, ""); else if (e.uri) N.compartir(e.uri, e.titulo); };
     const bg = $("#bGusta");
     if (bg) bg.onclick = () => { alternarGusta(t); bg.classList.toggle("on", meGusta(t)); };
     $("#bAlt").onclick = () => { N.alternar(); vibrar(10); };
@@ -1220,7 +1253,7 @@
       if (b) { b.max = Math.max(1, e.dur); b.value = e.pos || 0; b.style.setProperty("--p", (e.dur ? (e.pos / e.dur) * 100 : 0) + "%"); }
       const tp = $("#tPos"); if (tp) tp.textContent = dur(e.pos);
       const td = $("#tDur"); if (td) td.textContent = dur(e.dur);
-      const tdo = $("#tDormir"); if (tdo) tdo.textContent = textoDormir(e.dormir);
+      const tdo = $("#tDormir"); if (tdo) tdo.textContent = e.dormir ? textoDormir(e.dormir) : "";
       if (st.verLetra) seguirLetra();
     }
   }
@@ -1278,13 +1311,13 @@
     let id = 100;
     const t = (titulo, carpeta, d, dias, nombre, artista = "Jota") => ({
       key: "external_primary:" + (++id), vol: "external_primary", id, uri: "content://media/external_primary/audio/media/" + id,
-      nombre: nombre || titulo + ".mp3", titulo, artista, album: "", dur: d, size: Math.round(d / 1000 * 40000), carpeta, fecha: ahora - dias * dia, enPista: carpeta === "Music/Pista/",
+      nombre: nombre || titulo + ".mp3", titulo, artista, album: "", dur: d, size: Math.round(d / 1000 * 40000), carpeta, fecha: ahora - dias * dia, enPista: carpeta === "Music/Project Sound/",
     });
     let todos = [
-      t("Dos banderas", "Music/Pista/", m(3, 42), 9),
-      t("Bendición", "Music/Pista/", m(3, 18), 7),
-      t("La silla vacía", "Music/Pista/", m(4, 5), 6),
-      t("Media alegría", "Music/Pista/", m(2, 56), 4),
+      t("Dos banderas", "Music/Project Sound/", m(3, 42), 9),
+      t("Bendición", "Music/Project Sound/", m(3, 18), 7),
+      t("La silla vacía", "Music/Project Sound/", m(4, 5), 6),
+      t("Media alegría", "Music/Project Sound/", m(2, 56), 4),
       t("Fuego lento", "Download/", m(3, 31), 1, "Fuego lento.mp3"),
       t("Todo bien", "Download/", m(3, 2), 1, "Todo bien (v2).mp3"),
       t("Escribiendo", "Download/", m(3, 47), 0, "Escribiendo.mp3"),
@@ -1304,7 +1337,7 @@
         const paso = () => {
           window.__onProgreso(i, p.temas.length);
           if (i < p.temas.length) { i++; setTimeout(paso, 380); return; }
-          const copias = p.temas.map((x) => { const o = todos.find((y) => y.key === x.key); return Object.assign({}, o, { key: "external_primary:" + (++id), id, carpeta: "Music/Pista/", enPista: true, fecha: Date.now() }); });
+          const copias = p.temas.map((x) => { const o = todos.find((y) => y.key === x.key); return Object.assign({}, o, { key: "external_primary:" + (++id), id, carpeta: "Music/Project Sound/", enPista: true, fecha: Date.now() }); });
           todos = todos.concat(copias);
           if (p.mover) todos = todos.filter((y) => !p.temas.some((x) => x.key === y.key));
           window.__onPasado(JSON.stringify({ copiadas: p.temas.length, yaEstaban: 0, fallas: 0, mover: p.mover, keys: p.temas.map((x) => x.key), originales: [] }));

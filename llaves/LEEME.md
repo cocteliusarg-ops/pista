@@ -1,4 +1,4 @@
-# Llaves de Pista
+# Llaves de Project Sound
 
 - `pista.p12`: llave que firma el APK. Está protegida con la clave del secreto `FIRMA_CLAVE` (solo GitHub la conoce).
 - `pantallas.pem`: llave que firma las actualizaciones de pantallas, cifrada con la misma clave.

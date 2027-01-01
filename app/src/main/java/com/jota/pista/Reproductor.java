@@ -106,7 +106,7 @@ public class Reproductor extends Service implements AudioManager.OnAudioFocusCha
         ch.setShowBadge(false);
         nm.createNotificationChannel(ch);
 
-        sesion = new MediaSession(this, "Pista");
+        sesion = new MediaSession(this, "Project Sound");
         sesion.setCallback(new MediaSession.Callback() {
             @Override public void onPlay() { reanudar(); }
             @Override public void onPause() { pausar(); }
@@ -556,7 +556,7 @@ public class Reproductor extends Service implements AudioManager.OnAudioFocusCha
         Tema t = actual();
         Notification.Builder b = new Notification.Builder(this, CANAL)
                 .setSmallIcon(R.drawable.ic_notif)
-                .setContentTitle(t == null ? "Pista" : t.titulo)
+                .setContentTitle(t == null ? "Project Sound" : t.titulo)
                 .setContentText(t == null ? "" : (t.artista.isEmpty() ? "Tu música" : t.artista))
                 .setContentIntent(sesion.getController().getSessionActivity())
                 .setDeleteIntent(accion(A_CERRAR, 5))

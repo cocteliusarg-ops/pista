@@ -1,7 +1,4 @@
-@font-face { font-family: "Archivo"; src: url(fonts/archivo.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: block; }
-@font-face { font-family: "Figtree"; src: url(fonts/figtree.woff2) format("woff2"); font-weight: 300 900; font-display: block; }
-@font-face { font-family: "Mono"; src: url(fonts/spacemono.woff2) format("woff2"); font-weight: 400; font-display: block; }
-@font-face { font-family: "Mono"; src: url(fonts/spacemono-700.woff2) format("woff2"); font-weight: 700; font-display: block; }
+@font-face { font-family: "Montserrat"; src: url(fonts/montserrat.woff2) format("woff2"); font-weight: 100 900; font-display: block; }
 
 :root {
   --negro: #0B0A0C;
@@ -24,7 +21,7 @@
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { position: fixed; inset: 0; margin: 0; overflow: hidden; background: var(--negro); color: var(--blanco); }
-body { font-family: "Figtree", system-ui, sans-serif; font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased; overscroll-behavior: none; user-select: none; -webkit-user-select: none; }
+body { font-family: "Montserrat", system-ui, sans-serif; font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased; overscroll-behavior: none; user-select: none; -webkit-user-select: none; }
 input, button { font: inherit; color: inherit; }
 input { user-select: text; -webkit-user-select: text; }
 button { cursor: pointer; border: 0; background: none; padding: 0; }
@@ -46,7 +43,7 @@ svg { display: block; }
 .d-surco { fill: none; stroke: #0B0A0C; stroke-width: 1.4; opacity: .55; }
 .d-centro { fill: #0B0A0C; }
 .d-llama { fill: var(--rojo); }
-.palabra { font-family: "Archivo"; font-stretch: 112%; font-weight: 800; font-size: 21px; letter-spacing: .04em; text-transform: uppercase; }
+.palabra { font-family: "Montserrat"; font-weight: 800; font-size: 21px; letter-spacing: .04em; text-transform: uppercase; }
 .icono { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; color: var(--suave); }
 .icono svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
 .icono:active { background: var(--panel); }
@@ -58,7 +55,7 @@ svg { display: block; }
 .tab svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .tab.on { color: var(--oro-claro); }
 .tab.on::before { content: ""; position: absolute; top: -1px; left: 50%; width: 34px; height: 3px; margin-left: -17px; border-radius: 0 0 3px 3px; background: var(--oro); }
-.globo { position: absolute; top: 7px; left: calc(50% + 6px); min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: var(--rojo); color: #fff; font: 700 11px/19px "Figtree"; text-align: center; box-shadow: 0 0 0 3px var(--negro-2); }
+.globo { position: absolute; top: 7px; left: calc(50% + 6px); min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: var(--rojo); color: #fff; font: 700 11px/19px "Montserrat"; text-align: center; box-shadow: 0 0 0 3px var(--negro-2); }
 
 /* ---------- portadas ---------- */
 .arte { position: relative; flex: none; overflow: hidden; border-radius: 10px; background:
@@ -74,7 +71,7 @@ svg { display: block; }
 .vinilo { width: 190px; height: 190px; margin-bottom: 26px; position: relative; }
 .vinilo .arte { width: 100%; height: 100%; border-radius: 50%; --h1: 2; --h2: 280; box-shadow: 0 30px 60px -20px rgba(210,58,48,.45), 0 0 0 1px rgba(255,255,255,.04); animation: girar 14s linear infinite; }
 @keyframes girar { to { transform: rotate(360deg); } }
-.bienvenida h1, .titular { font-family: "Archivo"; font-stretch: 108%; font-weight: 800; font-size: 30px; line-height: 1.05; letter-spacing: -.01em; margin: 0 0 10px; }
+.bienvenida h1, .titular { font-family: "Montserrat"; font-weight: 800; font-size: 30px; line-height: 1.05; letter-spacing: -.01em; margin: 0 0 10px; }
 .bienvenida p { color: var(--suave); margin: 0 0 24px; max-width: 320px; }
 .bienvenida small { color: var(--tenue); margin-top: 16px; display: block; max-width: 300px; font-size: 13px; }
 
@@ -96,8 +93,8 @@ svg { display: block; }
   background: linear-gradient(150deg, #2A1715 0%, #1A161C 55%, #15131A 100%); border: 1px solid rgba(212,174,99,.16); }
 .hero::after { content: ""; position: absolute; right: -60px; top: -60px; width: 190px; height: 190px; border-radius: 50%;
   background: repeating-radial-gradient(circle, rgba(212,174,99,.13) 0 1px, transparent 1.5px 9px); opacity: .9; }
-.hero .eti { font: 700 11px/1 "Mono"; letter-spacing: .14em; text-transform: uppercase; color: var(--oro); }
-.hero h1 { font-family: "Archivo"; font-stretch: 110%; font-weight: 800; font-size: 32px; line-height: 1; margin: 10px 0 6px; position: relative; z-index: 1; }
+.hero .eti { font: 700 11px/1 "Montserrat"; letter-spacing: .14em; text-transform: uppercase; color: var(--oro); }
+.hero h1 { font-family: "Montserrat"; font-weight: 800; font-size: 32px; line-height: 1; margin: 10px 0 6px; position: relative; z-index: 1; }
 .hero .cifras { color: var(--suave); font-size: 14px; position: relative; z-index: 1; }
 .hero .acciones { display: flex; gap: 10px; margin-top: 18px; position: relative; z-index: 1; }
 .hero .acciones .btn { flex: 1; padding: 0 12px; }
@@ -125,7 +122,7 @@ svg { display: block; }
 .fila .info { flex: 1; min-width: 0; }
 .fila .t { font-weight: 700; font-size: 15.5px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fila .s { color: var(--tenue); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
-.fila .s .m { font-family: "Mono"; font-size: 12px; }
+.fila .s .m { font-family: "Montserrat"; font-size: 12px; }
 .fila .mas { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--tenue); flex: none; }
 .fila .mas svg { width: 20px; height: 20px; fill: currentColor; }
 .fila.on .t { color: var(--oro-claro); }
@@ -137,19 +134,19 @@ svg { display: block; }
 
 .vacio { text-align: center; padding: 40px 30px; color: var(--suave); }
 .vacio .vinilo { width: 130px; height: 130px; margin: 0 auto 20px; }
-.vacio h2 { font-family: "Archivo"; font-weight: 800; font-size: 22px; color: var(--blanco); margin: 0 0 8px; }
+.vacio h2 { font-family: "Montserrat"; font-weight: 800; font-size: 22px; color: var(--blanco); margin: 0 0 8px; }
 .vacio p { margin: 0 0 20px; }
 .nada { text-align: center; color: var(--tenue); padding: 24px; font-size: 14px; }
 
 /* ---------- sumar ---------- */
 .intro { margin: 6px 18px 14px; }
-.intro h1 { font-family: "Archivo"; font-stretch: 108%; font-weight: 800; font-size: 27px; line-height: 1.08; margin: 0 0 6px; }
+.intro h1 { font-family: "Montserrat"; font-weight: 800; font-size: 27px; line-height: 1.08; margin: 0 0 6px; }
 .intro p { color: var(--suave); margin: 0; font-size: 14.5px; }
 .barra-sel { display: flex; align-items: center; gap: 14px; margin: 0 18px 6px; font-size: 13.5px; color: var(--tenue); }
 .barra-sel .cuenta { flex: 1; }
 .barra-sel .cuenta b { color: var(--blanco); }
-.grupo { margin: 18px 18px 6px; font: 700 11px/1 "Mono"; letter-spacing: .13em; text-transform: uppercase; color: var(--tenue); display: flex; justify-content: space-between; align-items: center; }
-.grupo .enlace { font: 700 13px "Figtree"; letter-spacing: 0; text-transform: none; }
+.grupo { margin: 18px 18px 6px; font: 700 11px/1 "Montserrat"; letter-spacing: .13em; text-transform: uppercase; color: var(--tenue); display: flex; justify-content: space-between; align-items: center; }
+.grupo .enlace { font: 700 13px "Montserrat"; letter-spacing: 0; text-transform: none; }
 .cand { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 16px; }
 .cand:active { background: var(--panel); }
 .caja { width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--linea); flex: none; display: grid; place-items: center; transition: background .15s, border-color .15s; }
@@ -164,7 +161,7 @@ svg { display: block; }
 .cand .info { flex: 1; min-width: 0; }
 .cand .t { font-weight: 700; font-size: 15px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cand .s { color: var(--tenue); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
-.cand .s .m { font-family: "Mono"; font-size: 11.5px; }
+.cand .s .m { font-family: "Montserrat"; font-size: 11.5px; }
 .marca-voz { display: inline-block; font-size: 11px; font-weight: 800; color: var(--rojo-claro); background: rgba(210,58,48,.14); border-radius: 6px; padding: 1px 6px; margin-right: 6px; }
 .cand .quita { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; color: var(--tenue); flex: none; }
 .cand .quita svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
@@ -202,12 +199,12 @@ svg { display: block; }
 .sonando .fondo-c { position: absolute; inset: 0; z-index: 0; background: linear-gradient(180deg, rgba(11,10,12,.35), rgba(11,10,12,.75) 55%, var(--negro)); }
 .sonando > * { position: relative; z-index: 1; }
 .sonando .cab { display: flex; align-items: center; justify-content: space-between; height: 50px; }
-.sonando .cab .centro { text-align: center; font: 700 11px/1.5 "Mono"; letter-spacing: .14em; text-transform: uppercase; color: var(--suave); }
+.sonando .cab .centro { text-align: center; font: 700 11px/1.5 "Montserrat"; letter-spacing: .14em; text-transform: uppercase; color: var(--suave); }
 .sonando .cab .centro span { display: block; color: var(--tenue); letter-spacing: .05em; }
 .sonando .portada { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 14px 0 22px; }
 .sonando .portada .arte { width: min(100%, 46vh); aspect-ratio: 1; height: auto; border-radius: 26px; box-shadow: 0 40px 80px -30px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.05); transition: transform .35s; }
 .sonando.pausa .portada .arte { transform: scale(.92); }
-.sonando h2 { font-family: "Archivo"; font-stretch: 105%; font-weight: 800; font-size: 26px; line-height: 1.1; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sonando h2 { font-family: "Montserrat"; font-weight: 800; font-size: 26px; line-height: 1.1; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sonando .art { color: var(--suave); font-size: 15px; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .avance { margin: 22px 0 4px; }
 .avance input { width: 100%; -webkit-appearance: none; appearance: none; height: 28px; background: transparent; margin: 0; }
@@ -216,14 +213,14 @@ svg { display: block; }
 .avance input::-moz-range-track { height: 5px; border-radius: 3px; background: rgba(255,255,255,.14); }
 .avance input::-moz-range-progress { height: 5px; border-radius: 3px; background: var(--oro); }
 .avance input::-moz-range-thumb { width: 17px; height: 17px; border: 0; border-radius: 50%; background: var(--oro-claro); }
-.tiempos { display: flex; justify-content: space-between; font: 400 12px "Mono"; color: var(--tenue); margin-top: -2px; }
+.tiempos { display: flex; justify-content: space-between; font: 400 12px "Montserrat"; color: var(--tenue); margin-top: -2px; }
 .mandos { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; }
 .mandos button { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; color: var(--blanco); position: relative; }
 .mandos button svg { width: 30px; height: 30px; fill: currentColor; }
 .mandos .chico svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .mandos .chico { color: var(--tenue); }
 .mandos .chico.on { color: var(--oro); }
-.mandos .chico .uno { position: absolute; top: 9px; right: 8px; font: 700 9px "Mono"; color: var(--oro); }
+.mandos .chico .uno { position: absolute; top: 9px; right: 8px; font: 700 9px "Montserrat"; color: var(--oro); }
 .mandos .grande { width: 76px; height: 76px; background: linear-gradient(180deg, #E8C888, var(--oro)); color: #1A1306; box-shadow: 0 16px 36px -12px rgba(212,174,99,.75); }
 .mandos .grande svg { width: 34px; height: 34px; }
 .mandos button:active { transform: scale(.94); }
@@ -239,7 +236,7 @@ svg { display: block; }
   padding: 10px 20px 26px; transform: translateY(105%); transition: transform .3s cubic-bezier(.2,.8,.2,1); }
 .sheet.on { transform: none; }
 .sheet .asa { width: 40px; height: 4px; border-radius: 2px; background: var(--linea); margin: 0 auto 16px; }
-.sheet h3 { font-family: "Archivo"; font-stretch: 105%; font-weight: 800; font-size: 22px; line-height: 1.15; margin: 0 0 6px; }
+.sheet h3 { font-family: "Montserrat"; font-weight: 800; font-size: 22px; line-height: 1.15; margin: 0 0 6px; }
 .sheet .sub { color: var(--suave); font-size: 14px; margin: 0 0 18px; }
 .destino { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--panel); margin-bottom: 14px; }
 .destino svg { width: 24px; height: 24px; fill: none; stroke: var(--oro); stroke-width: 1.7; stroke-linejoin: round; flex: none; }
@@ -264,9 +261,9 @@ svg { display: block; }
 .cab-tema span { color: var(--tenue); font-size: 13px; }
 .ajuste { padding: 14px 0; border-bottom: 1px solid var(--linea); }
 .ajuste:last-child { border-bottom: 0; }
-.ajuste .e { font: 700 11px/1 "Mono"; letter-spacing: .12em; text-transform: uppercase; color: var(--tenue); margin-bottom: 8px; }
+.ajuste .e { font: 700 11px/1 "Montserrat"; letter-spacing: .12em; text-transform: uppercase; color: var(--tenue); margin-bottom: 8px; }
 .ajuste p { margin: 0; color: var(--suave); font-size: 14px; }
-.ajuste .ruta { font-family: "Mono"; color: var(--oro-claro); font-size: 13.5px; }
+.ajuste .ruta { font-family: "Montserrat"; color: var(--oro-claro); font-size: 13.5px; }
 .desc { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
 .desc .info { flex: 1; min-width: 0; }
 .desc .t { font-weight: 700; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -277,7 +274,7 @@ svg { display: block; }
 .capa .caja-p { width: 100%; max-width: 330px; text-align: center; }
 .capa .vinilo { width: 110px; height: 110px; margin: 0 auto 22px; }
 .capa .vinilo .arte { animation-duration: 1.6s; }
-.capa h3 { font-family: "Archivo"; font-weight: 800; font-size: 22px; margin: 0 0 6px; }
+.capa h3 { font-family: "Montserrat"; font-weight: 800; font-size: 22px; margin: 0 0 6px; }
 .capa p { color: var(--suave); margin: 0 0 18px; font-size: 14px; }
 .capa .bar { height: 6px; border-radius: 3px; background: var(--panel-2); overflow: hidden; }
 .capa .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--rojo), var(--oro)); transition: width .25s; }
@@ -293,13 +290,13 @@ svg { display: block; }
 .demo { margin: 0 18px 10px; padding: 8px 12px; border-radius: 12px; background: rgba(212,174,99,.08); color: var(--oro-claro); font-size: 12.5px; }
 
 /* ---------- inicio ---------- */
-.saludo { margin: 4px 18px 14px; font-family: "Archivo"; font-stretch: 108%; font-weight: 800; font-size: 27px; line-height: 1.1; }
+.saludo { margin: 4px 18px 14px; font-family: "Montserrat"; font-weight: 800; font-size: 27px; line-height: 1.1; }
 .seguir { margin: 0 18px 16px; padding: 14px; border-radius: 22px; display: flex; gap: 14px; align-items: center; position: relative; overflow: hidden;
   background: linear-gradient(135deg, #3A1A16, #1C171E 70%); border: 1px solid rgba(212,174,99,.2); }
 .seguir .arte { width: 72px; height: 72px; border-radius: 14px; }
 .seguir .info { flex: 1; min-width: 0; }
 .seguir .e { font-size: 12px; font-weight: 800; color: var(--oro); margin-bottom: 3px; }
-.seguir .t { font-family: "Archivo"; font-weight: 800; font-size: 18px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seguir .t { font-family: "Montserrat"; font-weight: 800; font-size: 18px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .seguir .s { color: var(--suave); font-size: 13px; margin-top: 2px; }
 .seguir .pr { height: 3px; border-radius: 2px; background: rgba(255,255,255,.12); margin-top: 9px; overflow: hidden; }
 .seguir .pr i { display: block; height: 100%; background: var(--oro); }
@@ -321,7 +318,7 @@ svg { display: block; }
 .ico.recien { background: linear-gradient(135deg, #5A3C8A, #1E1A30); }
 .ico.recien svg { fill: none; stroke: #fff; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .seccion { margin: 6px 18px 10px; display: flex; align-items: baseline; justify-content: space-between; }
-.seccion h2 { font-family: "Archivo"; font-stretch: 105%; font-weight: 800; font-size: 20px; margin: 0; }
+.seccion h2 { font-family: "Montserrat"; font-weight: 800; font-size: 20px; margin: 0; }
 .carrusel { display: flex; gap: 12px; overflow-x: auto; padding: 2px 18px 18px; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .carrusel::-webkit-scrollbar { display: none; }
 .tarjeta { flex: none; width: 132px; scroll-snap-align: start; text-align: left; }
@@ -329,7 +326,7 @@ svg { display: block; }
 .tarjeta b { display: block; font-size: 14px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tarjeta span { display: block; color: var(--tenue); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ranking { padding: 0 10px 8px; }
-.ranking .fila .num { width: 22px; text-align: center; font: 700 15px "Mono"; color: var(--oro); flex: none; }
+.ranking .fila .num { width: 22px; text-align: center; font: 700 15px "Montserrat"; color: var(--oro); flex: none; }
 .mosaico { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; overflow: hidden; border-radius: 10px; flex: none; background: var(--panel-2); }
 .mosaico .arte { width: 100% !important; height: 100% !important; border-radius: 0 !important; margin: 0 !important; }
 .mosaico .arte::after { width: 20%; height: 20%; }
@@ -345,7 +342,7 @@ svg { display: block; }
 .portada-g svg { width: 54px; height: 54px; fill: #fff; }
 .cab-lista .info { flex: 1; min-width: 0; }
 .cab-lista .e { font-size: 12px; font-weight: 800; color: var(--oro); }
-.cab-lista h1 { font-family: "Archivo"; font-stretch: 105%; font-weight: 800; font-size: 26px; line-height: 1.08; margin: 4px 0 6px; overflow-wrap: anywhere; }
+.cab-lista h1 { font-family: "Montserrat"; font-weight: 800; font-size: 26px; line-height: 1.08; margin: 4px 0 6px; overflow-wrap: anywhere; }
 .cab-lista .s { color: var(--suave); font-size: 13.5px; }
 .botones-lista { display: flex; gap: 10px; margin: 0 18px 14px; align-items: center; }
 .botones-lista .btn { flex: 1; height: 46px; padding: 0 10px; }
@@ -370,7 +367,7 @@ svg { display: block; }
 .cola-fila .t { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cola-fila .s { color: var(--tenue); font-size: 12.5px; }
 .cola-fila.ahora .t { color: var(--oro-claro); }
-.etiq { font: 700 11px/1 "Mono"; letter-spacing: .12em; text-transform: uppercase; color: var(--tenue); margin: 14px 0 6px; }
+.etiq { font: 700 11px/1 "Montserrat"; letter-spacing: .12em; text-transform: uppercase; color: var(--tenue); margin: 14px 0 6px; }
 .tiempos-d { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
 .tiempos-d button { height: 48px; border-radius: 14px; border: 1.5px solid var(--linea); font-weight: 800; }
 .tiempos-d button.on { border-color: var(--oro); color: var(--oro-claro); background: rgba(212,174,99,.08); }
@@ -384,7 +381,7 @@ svg { display: block; }
 .editar-portada .arte { width: 96px; height: 96px; border-radius: 16px; }
 .editar-portada .btn { height: 42px; padding: 0 14px; font-size: 14px; }
 .lbl { display: block; font-size: 12.5px; font-weight: 800; color: var(--tenue); margin: 12px 0 6px; }
-.area { height: 46vh; min-height: 220px; padding: 12px 14px; resize: none; line-height: 1.5; font-size: 15px; font-family: "Figtree", sans-serif; user-select: text; -webkit-user-select: text; }
+.area { height: 46vh; min-height: 220px; padding: 12px 14px; resize: none; line-height: 1.5; font-size: 15px; font-family: "Montserrat", sans-serif; user-select: text; -webkit-user-select: text; }
 
 /* ---------- letra ---------- */
 .letra { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 4px 0 14px; }
@@ -392,8 +389,147 @@ svg { display: block; }
 .letra-cab b { font-size: 14px; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .letra-txt { flex: 1; min-height: 0; overflow-y: auto; padding: 12vh 0 24vh; scrollbar-width: none; -webkit-mask-image: linear-gradient(180deg, transparent, #000 12%, #000 80%, transparent); mask-image: linear-gradient(180deg, transparent, #000 12%, #000 80%, transparent); }
 .letra-txt::-webkit-scrollbar { display: none; }
-.l-linea { font-family: "Archivo"; font-weight: 700; font-size: 23px; line-height: 1.3; color: rgba(247,241,231,.42); margin: 0 0 10px; transition: color .4s; user-select: text; -webkit-user-select: text; }
+.l-linea { font-family: "Montserrat"; font-weight: 700; font-size: 23px; line-height: 1.3; color: rgba(247,241,231,.42); margin: 0 0 10px; transition: color .4s; user-select: text; -webkit-user-select: text; }
 .l-linea.ya { color: rgba(247,241,231,.65); }
 .l-linea.ahora { color: var(--blanco); }
-.l-parte { font: 700 11px/1 "Mono"; letter-spacing: .12em; text-transform: uppercase; color: var(--oro); margin: 18px 0 10px; }
+.l-parte { font: 700 11px/1 "Montserrat"; letter-spacing: .12em; text-transform: uppercase; color: var(--oro); margin: 18px 0 10px; }
 .l-espacio { height: 12px; }
+
+/* =================== Estilo Project Sound =================== */
+:root { --blanco: #F5F2EE; --suave: #A5A5A5; --tenue: #7D7A78; --linea: #2A2626; --panel: #171415; --panel-2: #211C1D; --negro-2: #110F10;
+  --borde-oro: rgba(212,174,99,.38); --rojo: #D23A30; }
+body { font-family: "Montserrat", system-ui, sans-serif; font-size: 14.5px; }
+#app { background:
+  radial-gradient(70% 38% at 0% 100%, rgba(210,58,48,.20), transparent 70%),
+  radial-gradient(60% 30% at 100% 62%, rgba(150,30,25,.16), transparent 70%),
+  radial-gradient(80% 30% at 85% 0%, rgba(210,58,48,.16), transparent 65%),
+  radial-gradient(50% 25% at 20% 30%, rgba(120,20,18,.10), transparent 70%),
+  var(--negro); }
+.top { padding: 10px 12px 4px 16px; }
+.marca img { height: 34px; width: auto; display: block; }
+.icono { color: var(--oro); }
+
+.tabs { grid-template-columns: repeat(4, minmax(0,1fr)); background: #0E0C0D; border-top: 1px solid rgba(212,174,99,.18); }
+.tab { color: var(--suave); font-size: 11.5px; font-weight: 600; }
+.tab.on { color: var(--oro); }
+.tab.on svg { fill: rgba(212,174,99,.15); }
+.tab.on::before { background: var(--oro); }
+.globo { left: calc(50% + 4px); }
+
+h1, h2, h3, .saludo, .titular, .intro h1, .hero h1, .cab-lista h1, .sonando h2, .seccion h2 { font-family: "Montserrat"; font-weight: 800; letter-spacing: -.01em; }
+.saludo { font-size: 24px; margin: 6px 18px 14px; }
+.seccion h2 { font-size: 18px; font-weight: 700; }
+.seccion { margin: 10px 18px 10px; }
+
+/* botones: play rojo, acentos dorados */
+.btn { border-radius: 14px; font-weight: 700; }
+.btn.play { background: linear-gradient(180deg, #E24A3F, var(--rojo)); color: #fff; box-shadow: 0 10px 26px -10px rgba(210,58,48,.85); }
+.btn.play svg { fill: #fff; }
+.btn.oro { background: linear-gradient(180deg, #E4C27E, var(--oro)); color: #1A1306; }
+.btn.linea { border: 1.5px solid var(--borde-oro); color: var(--oro-claro); background: rgba(0,0,0,.25); }
+.btn.linea svg { stroke: var(--oro-claro); }
+.enlace { color: var(--oro); }
+
+/* tarjetas con borde dorado fino */
+.hero, .aviso, .acceso, .plegado, .mini, .seguir, .sheet, .destino, .opcion { border: 1px solid var(--borde-oro); }
+.hero { background: linear-gradient(150deg, rgba(60,18,16,.75), rgba(18,15,16,.9) 60%); }
+.hero::after { background: repeating-radial-gradient(circle, rgba(212,174,99,.10) 0 1px, transparent 1.5px 9px); }
+.hero .eti { font-size: 11px; letter-spacing: .12em; color: var(--oro); font-weight: 700; }
+.acceso { background: rgba(23,20,21,.85); }
+.aviso { background: rgba(60,16,14,.45); }
+
+/* seguir escuchando: la portada de fondo */
+.seguir { display: block; padding: 0; min-height: 178px; border-radius: 20px; background: #140F10; }
+.seguir .fondo-s { position: absolute; inset: 0; }
+.seguir .fondo-s .arte { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; }
+.seguir .fondo-s .arte::after { display: none; }
+.seguir .velo { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.78), rgba(0,0,0,.25) 65%, rgba(0,0,0,.1)), linear-gradient(0deg, rgba(0,0,0,.85), transparent 60%); }
+.seguir .cont { position: absolute; left: 16px; right: 16px; bottom: 14px; }
+.seguir .e { color: var(--oro); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.seguir .t { font-size: 21px; font-weight: 800; margin-top: 4px; }
+.seguir .s { color: #D8D4CF; font-size: 13px; margin-top: 1px; }
+.seguir .fila-pr { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.seguir .pr { flex: 1; margin: 0; height: 3px; background: rgba(255,255,255,.2); }
+.seguir .pr i { background: var(--oro); }
+.seguir .tt { font-size: 11.5px; color: #D8D4CF; font-variant-numeric: tabular-nums; }
+.seguir .redondo { position: absolute; right: 16px; top: 50%; margin-top: -30px; width: 48px; height: 48px; }
+
+/* pestañas en píldora */
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 36px; border: 1.5px solid var(--borde-oro); color: var(--blanco); font-weight: 600; font-size: 13.5px; background: rgba(0,0,0,.3); }
+.chip svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.chip.on { background: linear-gradient(180deg, #E4C27E, var(--oro)); color: #1A1306; border-color: var(--oro); }
+.cab-pant { display: flex; align-items: center; justify-content: space-between; margin: 4px 18px 12px; }
+.cab-pant h1 { font-size: 26px; margin: 0; }
+.cuenta-lista { display: flex; justify-content: space-between; align-items: center; margin: 2px 18px 6px; font-size: 13px; color: var(--suave); }
+.cuenta-lista button { color: var(--suave); font-size: 13px; font-weight: 600; }
+.cuenta-lista button b { color: var(--blanco); font-weight: 600; }
+
+/* filas */
+.fila .arte { width: 48px; height: 48px; border-radius: 8px; }
+.fila .t { font-weight: 600; font-size: 15px; }
+.fila .s { color: var(--suave); }
+.fila .dur { font-size: 12.5px; color: var(--suave); font-variant-numeric: tabular-nums; flex: none; }
+.fila .mas { color: var(--suave); width: 34px; }
+.fila.on .t { color: var(--oro); }
+.ranking .fila .num { font-family: "Montserrat"; color: var(--oro); font-weight: 800; }
+.tarjeta .arte, .tarjeta .mosaico { border-radius: 12px; border: 1px solid rgba(212,174,99,.22); }
+.tarjeta b { font-weight: 600; font-size: 13px; }
+.tarjeta span { color: var(--suave); }
+
+/* mini reproductor */
+.mini { background: linear-gradient(120deg, rgba(40,16,14,.96), rgba(20,17,18,.97)); }
+.mini .t { font-weight: 700; font-size: 14px; }
+.mini .s { color: var(--suave); font-size: 12px; }
+.mini button.b svg { fill: var(--blanco); }
+.mini button.b.p svg { fill: var(--blanco); }
+.mini .cora-m svg { width: 24px; height: 24px; fill: none; stroke: var(--blanco); stroke-width: 1.8; stroke-linejoin: round; }
+.mini .cora-m.on svg { fill: var(--rojo); stroke: var(--rojo); }
+.mini .linea-t { background: var(--oro); }
+
+/* reproduciendo */
+.sonando .fondo { opacity: .35; }
+.sonando .fondo-c { background: radial-gradient(70% 40% at 50% 38%, rgba(210,58,48,.28), transparent 70%), linear-gradient(180deg, rgba(11,10,12,.3), rgba(11,10,12,.8) 55%, var(--negro)); }
+.sonando .cab .centro { font-family: "Montserrat"; text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 700; color: var(--blanco); }
+.sonando .cab .centro span { color: var(--suave); font-size: 11.5px; font-weight: 500; letter-spacing: 0; }
+.sonando .portada .arte { border-radius: 20px; box-shadow: 0 30px 70px -20px rgba(210,58,48,.45), 0 0 0 1px rgba(212,174,99,.25); }
+.sonando h2 { font-size: 24px; }
+.sonando .art { color: var(--suave); }
+.tiempos { font-family: "Montserrat"; font-variant-numeric: tabular-nums; color: var(--suave); }
+.mandos .chico { color: var(--oro); }
+.mandos .chico.on { color: var(--oro-claro); }
+.mandos .chico.on::after { content: ""; position: absolute; bottom: 6px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--oro); }
+.mandos button { color: var(--blanco); }
+.mandos .grande { background: radial-gradient(circle at 50% 35%, #EA5247, var(--rojo) 70%); color: #fff; box-shadow: 0 0 0 6px rgba(210,58,48,.14), 0 16px 40px -10px rgba(210,58,48,.9); }
+.girando { border-color: rgba(255,255,255,.35); border-top-color: #fff; }
+.pie-son { gap: 10px; }
+.pie-son .pildora { flex: 1; height: 42px; border-radius: 21px; border: 1.5px solid var(--borde-oro); display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--blanco); font-weight: 600; font-size: 14px; background: rgba(0,0,0,.3); }
+.pie-son .pildora.chica { flex: 0 0 56px; }
+.pie-son .pildora svg { width: 18px; height: 18px; fill: none; stroke: var(--oro); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.pie-son .pildora svg.lleno { fill: var(--oro); stroke: none; }
+.pie-son .pildora.on { background: rgba(212,174,99,.14); color: var(--oro-claro); }
+.corazon svg { stroke: var(--blanco); }
+
+/* letra: la línea que suena en dorado con barra al costado */
+.l-linea { font-family: "Montserrat"; font-weight: 500; font-size: 17px; line-height: 1.55; color: rgba(245,242,238,.62); margin: 0 0 6px; padding-left: 14px; border-left: 3px solid transparent; transition: color .4s, font-size .3s; }
+.l-linea.ya { color: rgba(245,242,238,.42); }
+.l-linea.ahora { color: var(--oro-claro); font-weight: 700; font-size: 21px; border-left-color: var(--oro); }
+.l-parte { font-family: "Montserrat"; color: var(--oro); padding-left: 17px; }
+
+/* buscar */
+.buscar-grande { margin: 4px 18px 16px; position: relative; }
+.buscar-grande input { width: 100%; height: 50px; border-radius: 14px; border: 1.5px solid var(--borde-oro); background: rgba(0,0,0,.35); padding: 0 16px 0 46px; font-size: 16px; outline: none; }
+.buscar-grande input:focus { border-color: var(--oro); }
+.buscar-grande svg { position: absolute; left: 15px; top: 15px; width: 20px; height: 20px; fill: none; stroke: var(--oro); stroke-width: 2; stroke-linecap: round; }
+.explorar { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; margin: 0 18px 18px; }
+.explorar button { height: 92px; border-radius: 14px; padding: 12px; text-align: left; font-weight: 800; font-size: 15px; position: relative; overflow: hidden; border: 1px solid var(--borde-oro); }
+.explorar button small { display: block; font-weight: 500; font-size: 12px; color: rgba(255,255,255,.78); margin-top: 3px; }
+.coincide { color: var(--oro); font-size: 12px; }
+.bienvenida .logo-g { width: 88%; max-width: 360px; margin-bottom: 8px; }
+.bienvenida .lema { font-size: 12px; letter-spacing: .35em; text-transform: uppercase; color: var(--suave); margin-bottom: 30px; }
+.demo { color: var(--oro-claro); }
+.pie-son .pildora.chica { flex: 0 0 auto; min-width: 56px; padding: 0 16px; white-space: nowrap; }
+.acceso b { font-size: 13px; }
+.buscar-grande { display: block; }
+input[type=search]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.mini button.b.cora-m svg { width: 24px; height: 24px; fill: none; stroke: var(--blanco); stroke-width: 1.8; stroke-linejoin: round; }
+.mini button.b.cora-m.on svg { fill: var(--rojo); stroke: var(--rojo); }
